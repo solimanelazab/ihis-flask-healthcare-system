@@ -1,0 +1,612 @@
+{% extends "base.html" %}
+
+{% set page_title = "iHIS | Dashboard" %}
+{% set header_title = "Super Admin Dashboard" %}
+
+{% block content %}
+
+<!-- Dashboard Hero -->
+<section class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white shadow-soft overflow-hidden mb-8">
+    <div class="px-8 py-8 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
+        <div>
+            <div class="flex items-center gap-3 mb-3">
+                <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-white/20">
+                    iHIS Control Center
+                </span>
+
+                <span class="rounded-full bg-cyan-400/15 px-3 py-1 text-xs font-bold text-cyan-200 ring-1 ring-cyan-300/20">
+                    RBAC Enabled
+                </span>
+
+                <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/20">
+                    Live Operations
+                </span>
+            </div>
+
+            <h1 class="text-4xl font-black tracking-tight">
+                Super Admin Dashboard
+            </h1>
+
+            <p class="mt-2 text-slate-300 max-w-3xl">
+                Real-time operational command center for patient flow, departmental workload, financial indicators,
+                laboratory queue, radiology queue, pharmacy fulfillment, and AI clinical services.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 min-w-[280px]">
+            <div class="rounded-2xl bg-white/10 px-5 py-4 ring-1 ring-white/10">
+                <p class="text-xs text-slate-300">Workspace</p>
+                <p class="text-sm font-bold">
+                    {{ role_name|replace("_", " ")|title if role_name else "Super Admin" }}
+                </p>
+            </div>
+
+            <div class="rounded-2xl bg-white/10 px-5 py-4 ring-1 ring-white/10">
+                <p class="text-xs text-slate-300">System Status</p>
+                <p class="text-sm font-bold text-emerald-200">Operational</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Primary Statistics Cards -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-500">Patients</p>
+            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-100">
+                EMR
+            </span>
+        </div>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ stats.patients if stats is defined else 0 }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Registered records
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-500">Appointments</p>
+            <span class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700 ring-1 ring-cyan-100">
+                Today
+            </span>
+        </div>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ stats.appointments if stats is defined else 0 }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Scheduled visits
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-500">Lab Queue</p>
+            <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 ring-1 ring-amber-100">
+                Pending
+            </span>
+        </div>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ stats.lab_orders if stats is defined else 0 }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Laboratory orders
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-500">Imaging Queue</p>
+            <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-100">
+                Radiology
+            </span>
+        </div>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ stats.radiology_orders if stats is defined else 0 }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Imaging studies
+        </p>
+    </div>
+</section>
+
+<!-- Financial Overview Widget -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+    <div class="rounded-[2rem] bg-slate-950 text-white shadow-soft border border-slate-800 p-6">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-400">
+                Total Invoiced This Month
+            </p>
+
+            <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/20">
+                Revenue
+            </span>
+        </div>
+
+        <p class="mt-4 text-3xl font-black">
+            SAR 84,250
+        </p>
+
+        <p class="mt-2 text-sm text-emerald-300">
+            ▲ 12.4% vs last month
+        </p>
+    </div>
+
+    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 p-6">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+                Pending Insurance Claims
+            </p>
+
+            <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 ring-1 ring-amber-100">
+                Claims
+            </span>
+        </div>
+
+        <p class="mt-4 text-3xl font-black text-slate-950">
+            18
+        </p>
+
+        <p class="mt-2 text-sm text-slate-500">
+            SAR 31,900 awaiting approval
+        </p>
+    </div>
+
+    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 p-6">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+                Outstanding Patient Balance
+            </p>
+
+            <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-100">
+                Follow-up
+            </span>
+        </div>
+
+        <p class="mt-4 text-3xl font-black text-slate-950">
+            SAR 9,430
+        </p>
+
+        <p class="mt-2 text-sm text-slate-500">
+            7 patient accounts
+        </p>
+    </div>
+
+    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 p-6">
+        <div class="flex items-center justify-between">
+            <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+                Collection Rate
+            </p>
+
+            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-100">
+                KPI
+            </span>
+        </div>
+
+        <p class="mt-4 text-3xl font-black text-slate-950">
+            91.8%
+        </p>
+
+        <p class="mt-2 text-sm text-slate-500">
+            Monthly payment capture
+        </p>
+    </div>
+</section>
+
+<!-- Analytics & Insights -->
+<section class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
+    <!-- Patient Traffic Trend -->
+    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="text-xl font-black text-slate-950">
+                    Patient Traffic Trend
+                </h3>
+                <p class="text-sm text-slate-500">
+                    Daily patient volume across the current week
+                </p>
+            </div>
+
+            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-100">
+                Line Chart
+            </span>
+        </div>
+
+        <div class="p-6">
+            <div class="h-[320px]">
+                <canvas id="patientTrafficChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Workloads -->
+    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="text-xl font-black text-slate-950">
+                    Department Workloads
+                </h3>
+                <p class="text-sm text-slate-500">
+                    Distribution of active work across clinical modules
+                </p>
+            </div>
+
+            <span class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700 ring-1 ring-cyan-100">
+                Doughnut Chart
+            </span>
+        </div>
+
+        <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+            <div class="h-[300px]">
+                <canvas id="departmentWorkloadChart"></canvas>
+            </div>
+
+            <div class="space-y-3">
+                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 flex items-center justify-between">
+                    <span class="font-bold text-slate-700">Dental</span>
+                    <span class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-black text-cyan-700">24%</span>
+                </div>
+
+                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 flex items-center justify-between">
+                    <span class="font-bold text-slate-700">Pharmacy</span>
+                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">18%</span>
+                </div>
+
+                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 flex items-center justify-between">
+                    <span class="font-bold text-slate-700">Laboratory</span>
+                    <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700">34%</span>
+                </div>
+
+                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 flex items-center justify-between">
+                    <span class="font-bold text-slate-700">Radiology</span>
+                    <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700">24%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Operational Insights -->
+<section class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-8">
+    <div class="xl:col-span-2 rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="text-xl font-black text-slate-950">
+                    Operational Control Panel
+                </h3>
+                <p class="text-sm text-slate-500">
+                    Live administrative indicators and service readiness
+                </p>
+            </div>
+
+            <span class="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
+                Admin
+            </span>
+        </div>
+
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="rounded-3xl bg-slate-50 p-5 border border-slate-100">
+                <p class="text-xs font-black uppercase tracking-wide text-slate-500">Active Users</p>
+                <p class="mt-3 text-2xl font-black text-slate-950">12</p>
+                <p class="mt-1 text-xs text-emerald-600 font-bold">All sessions normal</p>
+            </div>
+
+            <div class="rounded-3xl bg-slate-50 p-5 border border-slate-100">
+                <p class="text-xs font-black uppercase tracking-wide text-slate-500">System Health</p>
+                <p class="mt-3 text-2xl font-black text-slate-950">99.9%</p>
+                <p class="mt-1 text-xs text-emerald-600 font-bold">Database reachable</p>
+            </div>
+
+            <div class="rounded-3xl bg-slate-50 p-5 border border-slate-100">
+                <p class="text-xs font-black uppercase tracking-wide text-slate-500">Security Alerts</p>
+                <p class="mt-3 text-2xl font-black text-slate-950">0</p>
+                <p class="mt-1 text-xs text-slate-500 font-bold">No critical alerts</p>
+            </div>
+
+            <div class="rounded-3xl bg-slate-50 p-5 border border-slate-100">
+                <p class="text-xs font-black uppercase tracking-wide text-slate-500">Audit Logs</p>
+                <p class="mt-3 text-2xl font-black text-slate-950">Ready</p>
+                <p class="mt-1 text-xs text-indigo-600 font-bold">Tracking enabled</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="rounded-[2rem] bg-gradient-to-br from-indigo-950 via-slate-950 to-slate-900 text-white shadow-soft border border-indigo-400/20 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-black">
+                AI Layer
+            </h3>
+
+            <span class="rounded-full bg-amber-300/15 px-3 py-1 text-xs font-bold text-amber-100 ring-1 ring-amber-300/30">
+                Review Required
+            </span>
+        </div>
+
+        <p class="text-sm text-slate-300">
+            {{ ai_summary if ai_summary is defined else "AI clinical assistant placeholder. No medical advice is generated without clinician review." }}
+        </p>
+
+        <div class="mt-6 rounded-3xl bg-white/10 p-4 ring-1 ring-white/10">
+            <p class="text-xs text-slate-300">Clinical AI Status</p>
+            <p class="mt-1 text-sm font-bold">SOAP parser ready</p>
+        </div>
+
+        <div class="mt-4 rounded-3xl bg-white/10 p-4 ring-1 ring-white/10">
+            <p class="text-xs text-slate-300">Documentation Mode</p>
+            <p class="mt-1 text-sm font-bold">Clinician review required</p>
+        </div>
+    </div>
+</section>
+
+<!-- Clinical Flow -->
+<section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
+    <div class="px-6 py-5 border-b border-slate-100">
+        <h3 class="text-xl font-black text-slate-950">
+            Clinical Flow
+        </h3>
+        <p class="text-sm text-slate-500">
+            Main workflow across departments
+        </p>
+    </div>
+
+    <div class="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-4">
+        <a href="{{ url_for('emr.new_patient') }}" class="rounded-3xl bg-indigo-50 p-5 text-center border border-indigo-100 hover:bg-indigo-100 transition">
+            <p class="text-sm font-black text-indigo-700">Registration</p>
+        </a>
+
+        <a href="{{ url_for('appointments.index') }}" class="rounded-3xl bg-slate-50 p-5 text-center border border-slate-100 hover:bg-slate-100 transition">
+            <p class="text-sm font-black text-slate-700">Appointment</p>
+        </a>
+
+        <a href="{{ url_for('emr.patients_list') }}" class="rounded-3xl bg-slate-50 p-5 text-center border border-slate-100 hover:bg-slate-100 transition">
+            <p class="text-sm font-black text-slate-700">Consultation</p>
+        </a>
+
+        <a href="{{ url_for('laboratory.index') }}" class="rounded-3xl bg-slate-50 p-5 text-center border border-slate-100 hover:bg-slate-100 transition">
+            <p class="text-sm font-black text-slate-700">Orders</p>
+        </a>
+
+        <a href="{{ url_for('radiology.index') }}" class="rounded-3xl bg-slate-50 p-5 text-center border border-slate-100 hover:bg-slate-100 transition">
+            <p class="text-sm font-black text-slate-700">Results</p>
+        </a>
+
+        <a href="{{ url_for('pharmacy.index') }}" class="rounded-3xl bg-slate-50 p-5 text-center border border-slate-100 hover:bg-slate-100 transition">
+            <p class="text-sm font-black text-slate-700">Prescription</p>
+        </a>
+
+        <a href="{{ url_for('rehabilitation.index') }}" class="rounded-3xl bg-slate-50 p-5 text-center border border-slate-100 hover:bg-slate-100 transition">
+            <p class="text-sm font-black text-slate-700">Follow-up</p>
+        </a>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const chartFont = {
+        family: "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+        size: 12,
+        weight: "600"
+    };
+
+    const chartGridColor = "rgba(148, 163, 184, 0.18)";
+    const chartTextColor = "#475569";
+
+    Chart.defaults.font.family = chartFont.family;
+    Chart.defaults.color = chartTextColor;
+    Chart.defaults.plugins.tooltip.backgroundColor = "#0f172a";
+    Chart.defaults.plugins.tooltip.titleColor = "#ffffff";
+    Chart.defaults.plugins.tooltip.bodyColor = "#cbd5e1";
+    Chart.defaults.plugins.tooltip.borderColor = "rgba(255,255,255,0.12)";
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
+    Chart.defaults.plugins.tooltip.padding = 12;
+    Chart.defaults.plugins.tooltip.cornerRadius = 12;
+
+    // ---------------------------------------------------------
+    // Mock Data: Patient Traffic Trend
+    // Later this can be replaced by data fetched from Flask.
+    // ---------------------------------------------------------
+    const patientTrafficLabels = [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+    ];
+
+    const patientTrafficData = [
+        18,
+        24,
+        21,
+        32,
+        29,
+        15,
+        11
+    ];
+
+    const patientTrafficCanvas = document.getElementById("patientTrafficChart");
+
+    if (patientTrafficCanvas) {
+        const patientTrafficGradient = patientTrafficCanvas
+            .getContext("2d")
+            .createLinearGradient(0, 0, 0, 320);
+
+        patientTrafficGradient.addColorStop(0, "rgba(79, 70, 229, 0.35)");
+        patientTrafficGradient.addColorStop(1, "rgba(79, 70, 229, 0.02)");
+
+        new Chart(patientTrafficCanvas, {
+            type: "line",
+            data: {
+                labels: patientTrafficLabels,
+                datasets: [
+                    {
+                        label: "Patient Visits",
+                        data: patientTrafficData,
+                        borderColor: "#4f46e5",
+                        backgroundColor: patientTrafficGradient,
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.42,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: "#ffffff",
+                        pointBorderColor: "#4f46e5",
+                        pointBorderWidth: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ` ${context.parsed.y} patient visits`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: chartTextColor,
+                            font: chartFont
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: chartGridColor,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: chartTextColor,
+                            font: chartFont,
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ---------------------------------------------------------
+    // Mock Data: Department Workloads
+    // ---------------------------------------------------------
+    const departmentCanvas = document.getElementById("departmentWorkloadChart");
+
+    if (departmentCanvas) {
+        new Chart(departmentCanvas, {
+            type: "doughnut",
+            data: {
+                labels: [
+                    "Dental",
+                    "Pharmacy",
+                    "Laboratory",
+                    "Radiology"
+                ],
+                datasets: [
+                    {
+                        data: [
+                            24,
+                            18,
+                            34,
+                            24
+                        ],
+                        backgroundColor: [
+                            "#06b6d4",
+                            "#10b981",
+                            "#f59e0b",
+                            "#6366f1"
+                        ],
+                        borderColor: "#ffffff",
+                        borderWidth: 5,
+                        hoverOffset: 8
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "68%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            padding: 18,
+                            color: chartTextColor,
+                            font: chartFont
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ` ${context.label}: ${context.parsed}% workload`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ---------------------------------------------------------
+    // Future Flask JSON Endpoint Example
+    // ---------------------------------------------------------
+    // Later you can create an endpoint like:
+    //
+    // @dashboard_bp.route("/analytics-data")
+    // @login_required
+    // def analytics_data():
+    //     return jsonify({
+    //         "patient_traffic": {
+    //             "labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    //             "values": [18, 24, 21, 32, 29, 15, 11]
+    //         },
+    //         "department_workloads": {
+    //             "labels": ["Dental", "Pharmacy", "Laboratory", "Radiology"],
+    //             "values": [24, 18, 34, 24]
+    //         }
+    //     })
+    //
+    // Then fetch it here:
+    //
+    // async function loadDashboardAnalytics() {
+    //     const response = await fetch("/analytics-data");
+    //     const data = await response.json();
+    //     console.log(data);
+    // }
+    //
+    // loadDashboardAnalytics();
+</script>
+{% endblock %}

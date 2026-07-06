@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% set page_title = "iHIS | Rehabilitation" %}
+{% set header_title = "Rehabilitation" %}
+
+{% block content %}
+
+<section class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 text-white shadow-soft mb-8">
+    <div class="px-8 py-8">
+        <span class="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200 ring-1 ring-amber-300/20">
+            Rehabilitation Workspace
+        </span>
+
+        <h1 class="mt-4 text-4xl font-black">
+            Rehabilitation Module
+        </h1>
+
+        <p class="mt-2 text-slate-300 max-w-3xl">
+            Physiotherapy plans, exercise programs, mobility scoring, pain tracking, and progress logs.
+        </p>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Active Plans
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ rehab_stats.active_plans }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Current rehab plans
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Today Sessions
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ rehab_stats.today_sessions }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Scheduled therapy sessions
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Progress Logs
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ rehab_stats.progress_logs }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Recorded follow-ups
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Completed Plans
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ rehab_stats.completed_plans }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Closed rehabilitation plans
+        </p>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h3 class="text-xl font-black text-slate-950">
+                    New Rehab Plan
+                </h3>
+
+                <p class="text-sm text-slate-500">
+                    Placeholder form. Database connection will be added next.
+                </p>
+            </div>
+
+            <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700 ring-1 ring-amber-100">
+                Coming Next
+            </span>
+        </div>
+
+        <form>
+            <label class="text-sm font-bold text-slate-700">Patient MRN</label>
+            <input
+                class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
+                placeholder="Example: MRN-001"
+                disabled
+            >
+
+            <label class="text-sm font-bold text-slate-700">Diagnosis Focus</label>
+            <input
+                class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
+                placeholder="Example: Low back pain rehabilitation"
+                disabled
+            >
+
+            <label class="text-sm font-bold text-slate-700">Goals</label>
+            <textarea
+                rows="4"
+                class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
+                placeholder="Improve mobility, reduce pain, strengthen muscles..."
+                disabled
+            ></textarea>
+
+            <label class="text-sm font-bold text-slate-700">Exercise Plan</label>
+            <textarea
+                rows="4"
+                class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
+                placeholder="Stretching, strengthening, gait training..."
+                disabled
+            ></textarea>
+
+            <button
+                type="button"
+                class="w-full rounded-2xl bg-slate-300 px-5 py-3 text-slate-600 font-black cursor-not-allowed"
+                disabled
+            >
+                Save Rehab Plan
+            </button>
+        </form>
+    </div>
+
+    <div class="xl:col-span-2 rounded-[2rem] bg-white shadow-soft border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h3 class="text-xl font-black text-slate-950">
+                    Therapy Progress Board
+                </h3>
+
+                <p class="text-sm text-slate-500">
+                    Track pain score, mobility score, exercise compliance, and clinical progress.
+                </p>
+            </div>
+
+            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
+                UI Ready
+            </span>
+        </div>
+
+        <div class="rounded-[2rem] bg-slate-50 border border-slate-100 p-6 mb-6">
+            <h4 class="text-lg font-black text-slate-950 mb-4">
+                Rehab Workflow
+            </h4>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="rounded-3xl bg-white border border-slate-200 p-5">
+                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+                        Step 1
+                    </p>
+                    <p class="mt-2 font-black text-slate-900">
+                        Assessment
+                    </p>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Initial mobility and pain evaluation.
+                    </p>
+                </div>
+
+                <div class="rounded-3xl bg-white border border-slate-200 p-5">
+                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+                        Step 2
+                    </p>
+                    <p class="mt-2 font-black text-slate-900">
+                        Plan
+                    </p>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Exercise prescription and therapy schedule.
+                    </p>
+                </div>
+
+                <div class="rounded-3xl bg-white border border-slate-200 p-5">
+                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+                        Step 3
+                    </p>
+                    <p class="mt-2 font-black text-slate-900">
+                        Progress
+                    </p>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Pain and mobility tracking over time.
+                    </p>
+                </div>
+
+                <div class="rounded-3xl bg-white border border-slate-200 p-5">
+                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+                        Step 4
+                    </p>
+                    <p class="mt-2 font-black text-slate-900">
+                        Discharge
+                    </p>
+                    <p class="text-sm text-slate-500 mt-1">
+                        Final assessment and home plan.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="rounded-[2rem] bg-gradient-to-br from-amber-50 to-white border border-amber-100 p-6">
+            <h4 class="text-lg font-black text-slate-950">
+                Database Tables Needed Next
+            </h4>
+
+            <p class="mt-2 text-sm text-slate-600">
+                To activate real saving, we will add these models safely:
+            </p>
+
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="rounded-2xl bg-white p-4 border border-amber-100">
+                    <p class="font-black text-slate-900">RehabPlan</p>
+                    <p class="text-sm text-slate-500">
+                        Patient, therapist, diagnosis focus, goals, exercise plan, status.
+                    </p>
+                </div>
+
+                <div class="rounded-2xl bg-white p-4 border border-amber-100">
+                    <p class="font-black text-slate-900">RehabProgressLog</p>
+                    <p class="text-sm text-slate-500">
+                        Pain score, mobility score, progress notes, follow-up date.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

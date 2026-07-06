@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>iHIS | Patient EMR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- CSRF token for AI Fetch requests -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: [
+                            "Inter",
+                            "ui-sans-serif",
+                            "system-ui",
+                            "-apple-system",
+                            "BlinkMacSystemFont",
+                            "Segoe UI",
+                            "sans-serif"
+                        ]
+                    },
+                    colors: {
+                        clinical: {
+                            dark: "#0f172a",
+                            slate: "#1e293b",
+                            blue: "#2563eb",
+                            indigo: "#4f46e5",
+                            cyan: "#0891b2",
+                            soft: "#f8fafc"
+                        }
+                    },
+                    boxShadow: {
+                        soft: "0 20px 45px rgba(15, 23, 42, 0.08)"
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Optional professional font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link 
+        rel="preconnect" 
+        href="https://fonts.gstatic.com" 
+        crossorigin
+    >
+    <link 
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" 
+        rel="stylesheet"
+    >
+
+    <style>
+        body {
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+        }
+
+        .clinical-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .clinical-scroll::-webkit-scrollbar-track {
+            background: #e5e7eb;
+            border-radius: 999px;
+        }
+
+        .clinical-scroll::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 999px;
+        }
+
+        .clinical-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        .ai-spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255, 255, 255, 0.35);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .ai-loading .ai-spinner {
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-900">
+    <div class="min-h-screen flex">
+
+        <!-- Fixed Left Sidebar -->
+        <aside class="fixed left-0 top-0 h-screen w-72 bg-slate-950 text-slate-100 border-r border-slate-800 z-40">
+            <div class="h-full flex flex-col">
+                <div class="px-7 py-7 border-b border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <div class="h-11 w-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-900/40">
+                            <span class="text-xl font-black">i</span>
+                        </div>
+
+                        <div>
+                            <h1 class="text-xl font-extrabold tracking-tight">iHIS</h1>
+                            <p class="text-xs text-slate-400">Integrated Health System</p>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="flex-1 px-4 py-6 space-y-1">
+                    <a href="/" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+                        <span>▦</span>
+                        <span class="font-medium">Dashboard</span>
+                    </a>
+
+                    <a href="/emr/patients" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow">
+                        <span>👤</span>
+                        <span class="font-medium">Patients</span>
+                    </a>
+
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+                        <span>📅</span>
+                        <span class="font-medium">Appointments</span>
+                    </a>
+
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+                        <span>🧪</span>
+                        <span class="font-medium">Laboratory</span>
+                    </a>
+
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+                        <span>🩻</span>
+                        <span class="font-medium">Radiology</span>
+                    </a>
+
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+                        <span>💊</span>
+                        <span class="font-medium">Pharmacy</span>
+                    </a>
+
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+                        <span>🦷</span>
+                        <span class="font-medium">Dental</span>
+                    </a>
+
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+                        <span>♿</span>
+                        <span class="font-medium">Rehabilitation</span>
+                    </a>
+                </nav>
+
+                <div class="px-5 py-5 border-t border-slate-800">
+                    <div class="rounded-2xl bg-slate-900 p-4">
+                        <p class="text-xs text-slate-400">Signed in as</p>
+                        <p class="text-sm font-semibold truncate">
+                            {{ current_user.full_name if current_user.is_authenticated else "User" }}
+                        </p>
+                        <a href="/auth/logout" class="mt-3 inline-flex text-xs font-semibold text-cyan-300 hover:text-cyan-200">
+                            Sign out →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ml-72 flex-1 min-h-screen">
+
+            <!-- Top Bar -->
+            <header class="sticky top-0 z-30 bg-slate-100/85 backdrop-blur-xl border-b border-slate-200">
+                <div class="px-8 py-5 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-slate-500 font-medium">Unified clinical workspace</p>
+                        <h2 class="text-2xl font-extrabold tracking-tight text-slate-950">
+                            Patient Electronic Medical Record
+                        </h2>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <span class="hidden md:inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                            System Online
+                        </span>
+
+                        <span class="hidden md:inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200">
+                            Clinician Mode
+                        </span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="px-8 py-8 clinical-scroll">
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="space-y-3 mb-6">
+                            {% for category, message in messages %}
+                                <div class="rounded-2xl border px-5 py-4 text-sm font-semibold
+                                    {% if category == 'success' %}
+                                        bg-emerald-50 border-emerald-200 text-emerald-800
+                                    {% elif category == 'danger' %}
+                                        bg-rose-50 border-rose-200 text-rose-800
+                                    {% elif category == 'warning' %}
+                                        bg-amber-50 border-amber-200 text-amber-800
+                                    {% else %}
+                                        bg-blue-50 border-blue-200 text-blue-800
+                                    {% endif %}
+                                ">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Page Header -->
+                <section class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white shadow-soft overflow-hidden mb-8">
+                    <div class="px-8 py-8 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
+                        <div>
+                            <div class="flex items-center gap-3 mb-3">
+                                <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-white/20">
+                                    EMR Active
+                                </span>
+
+                                <span class="rounded-full bg-cyan-400/15 px-3 py-1 text-xs font-bold text-cyan-200 ring-1 ring-cyan-300/20">
+                                    Patient Record
+                                </span>
+                            </div>
+
+                            <h1 class="text-4xl font-black tracking-tight">
+                                EMR: {{ patient.medical_record_number }}
+                            </h1>
+
+                            <p class="mt-2 text-slate-300 max-w-2xl">
+                                Modern clinical timeline, SOAP documentation, vitals, diagnoses, prescriptions, and AI-assisted note parsing.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-3">
+                            <a href="/emr/patients" class="inline-flex items-center justify-center rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/20 hover:bg-white/15 transition">
+                                Back to Patients
+                            </a>
+
+                            <a href="/emr/patients/{{ patient.id }}/notes/new" class="inline-flex items-center justify-center rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-600 transition shadow-lg shadow-emerald-900/30">
+                                + SOAP Note
+                            </a>
+
+                            <a href="/emr/patients/{{ patient.id }}/vitals/new" class="inline-flex items-center justify-center rounded-2xl bg-amber-400 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300 transition shadow-lg shadow-amber-900/20">
+                                + Vital Signs
+                            </a>
+
+                            <a href="/emr/patients/{{ patient.id }}/diagnoses/new" class="inline-flex items-center justify-center rounded-2xl bg-rose-500 px-4 py-3 text-sm font-bold text-white hover:bg-rose-600 transition shadow-lg shadow-rose-900/30">
+                                + Diagnosis
+                            </a>
+
+                            <a href="/emr/patients/{{ patient.id }}/prescriptions/new" class="inline-flex items-center justify-center rounded-2xl bg-cyan-400 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-cyan-300 transition shadow-lg shadow-cyan-900/20">
+                                + Prescription
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Patient Summary Cards -->
+                <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+                    <div class="glass-card rounded-3xl p-5 shadow-soft border border-white">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Medical Record Number</p>
+                        <p class="mt-3 text-lg font-extrabold text-slate-950">
+                            {{ patient.medical_record_number or "-" }}
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 shadow-soft border border-white">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Date of Birth</p>
+                        <p class="mt-3 text-lg font-extrabold text-slate-950">
+                            {{ patient.date_of_birth or "-" }}
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 shadow-soft border border-white">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Sex</p>
+                        <p class="mt-3 text-lg font-extrabold text-slate-950">
+                            {{ patient.sex or "-" }}
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 shadow-soft border border-white">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Blood Type</p>
+                        <p class="mt-3">
+                            <span class="inline-flex rounded-full bg-red-50 px-4 py-1.5 text-sm font-extrabold text-red-700 ring-1 ring-red-100">
+                                {{ patient.blood_type or "Unknown" }}
+                            </span>
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 shadow-soft border border-white md:col-span-2">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Phone</p>
+                        <p class="mt-3 text-lg font-bold text-slate-950">
+                            {{ patient.phone or "-" }}
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 shadow-soft border border-white">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Allergies</p>
+                        <p class="mt-3 text-sm font-semibold text-slate-700">
+                            {{ patient.allergies or "None documented" }}
+                        </p>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 shadow-soft border border-white">
+                        <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Chronic Diseases</p>
+                        <p class="mt-3 text-sm font-semibold text-slate-700">
+                            {{ patient.chronic_diseases or "None documented" }}
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Premium AI Parser Box -->
+                <section class="relative rounded-[2rem] bg-gradient-to-br from-indigo-950 via-slate-950 to-slate-900 text-white shadow-soft border border-indigo-400/20 overflow-hidden mb-8">
+                    <div class="absolute inset-0 opacity-30">
+                        <div class="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500 blur-3xl"></div>
+                        <div class="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-cyan-500 blur-3xl"></div>
+                    </div>
+
+                    <div class="relative p-7 lg:p-8">
+                        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5 mb-6">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-3 mb-3">
+                                    <span class="inline-flex items-center rounded-full bg-indigo-400/15 px-3 py-1 text-xs font-extrabold text-indigo-100 ring-1 ring-indigo-300/30">
+                                        AI Layer
+                                    </span>
+
+                                    <span class="inline-flex items-center rounded-full bg-amber-300/15 px-3 py-1 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/30">
+                                        Clinician review required
+                                    </span>
+                                </div>
+
+                                <h3 class="text-2xl font-black tracking-tight">
+                                    AI Clinical Parser
+                                </h3>
+
+                                <p class="mt-2 text-sm text-slate-300 max-w-3xl">
+                                    Paste a raw doctor note or dictated paragraph. The AI parser will organize it into SOAP format and suggest ICD-10 codes for clinical review.
+                                </p>
+                            </div>
+
+                            <div class="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10">
+                                <p class="text-xs text-slate-300">Output</p>
+                                <p class="text-sm font-bold">SOAP + ICD-10 suggestions</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+                            <div class="xl:col-span-2">
+                                <label class="block text-sm font-bold text-slate-200 mb-2">
+                                    Raw Clinical Note
+                                </label>
+
+                                <textarea
+                                    id="aiRawClinicalText"
+                                    rows="8"
+                                    class="w-full rounded-3xl border border-white/10 bg-white/95 px-5 py-4 text-slate-950 shadow-inner outline-none transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-400/30"
+                                    placeholder="Example: Patient complains of mild headache for two days. No fever. Vitals stable. No neurological deficit. Impression mild tension headache. Plan rest, hydration, paracetamol if needed, and follow-up if symptoms persist."
+                                ></textarea>
+
+                                <div class="mt-4 flex flex-col sm:flex-row gap-3 sm:items-center">
+                                    <button
+                                        type="button"
+                                        id="aiParseButton"
+                                        data-patient-id="{{ patient.id }}"
+                                        class="inline-flex items-center justify-center gap-3 rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-black/20 hover:bg-slate-100 transition"
+                                    >
+                                        <span class="ai-spinner"></span>
+                                        <span id="aiButtonText">✨ Analyze Note with AI</span>
+                                    </button>
+
+                                    <p class="text-xs text-slate-400">
+                                        The generated documentation is saved into the EMR after analysis.
+                                    </p>
+                                </div>
+
+                                <div id="aiParserStatus" class="mt-4"></div>
+                            </div>
+
+                            <div class="rounded-3xl bg-white/10 p-5 ring-1 ring-white/10">
+                                <h4 class="font-extrabold text-white mb-3">
+                                    Clinical Guardrails
+                                </h4>
+
+                                <ul class="space-y-3 text-sm text-slate-300">
+                                    <li class="flex gap-2">
+                                        <span class="text-cyan-300">✓</span>
+                                        <span>Does not replace clinician judgment.</span>
+                                    </li>
+                                    <li class="flex gap-2">
+                                        <span class="text-cyan-300">✓</span>
+                                        <span>Only structures what is written in the raw note.</span>
+                                    </li>
+                                    <li class="flex gap-2">
+                                        <span class="text-cyan-300">✓</span>
+                                        <span>ICD-10 codes are suggestions only.</span>
+                                    </li>
+                                    <li class="flex gap-2">
+                                        <span class="text-cyan-300">✓</span>
+                                        <span>Saved notes remain visible in SOAP Notes.</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div id="aiParserResult" class="hidden mt-7 rounded-3xl bg-white/95 p-5 text-slate-950">
+                            <div class="flex items-center justify-between mb-4">
+                                <h4 class="text-lg font-black">Parsed SOAP Preview</h4>
+                                <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-100">
+                                    AI Generated
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="rounded-2xl bg-slate-50 p-4">
+                                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">Subjective</p>
+                                    <p id="aiSubjective" class="mt-2 text-sm text-slate-800"></p>
+                                </div>
+
+                                <div class="rounded-2xl bg-slate-50 p-4">
+                                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">Objective</p>
+                                    <p id="aiObjective" class="mt-2 text-sm text-slate-800"></p>
+                                </div>
+
+                                <div class="rounded-2xl bg-slate-50 p-4">
+                                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">Assessment</p>
+                                    <p id="aiAssessment" class="mt-2 text-sm text-slate-800"></p>
+                                </div>
+
+                                <div class="rounded-2xl bg-slate-50 p-4">
+                                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">Plan</p>
+                                    <p id="aiPlan" class="mt-2 text-sm text-slate-800"></p>
+                                </div>
+                            </div>
+
+                            <div class="mt-5">
+                                <p class="text-xs font-black uppercase tracking-wide text-slate-500 mb-2">
+                                    Suggested ICD-10 Codes
+                                </p>
+                                <ul id="aiIcdList" class="space-y-2 text-sm"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SOAP Notes -->
+                <section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 mb-8 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-950">SOAP Notes</h3>
+                            <p class="text-sm text-slate-500">Clinical documentation timeline</p>
+                        </div>
+
+                        <a href="/emr/patients/{{ patient.id }}/notes/new" class="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 transition">
+                            + Add SOAP Note
+                        </a>
+                    </div>
+
+                    <div class="overflow-x-auto clinical-scroll">
+                        {% if records %}
+                            <table class="min-w-full text-sm">
+                                <thead class="bg-slate-50 text-slate-500">
+                                    <tr>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Date</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Visit Type</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Subjective</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Objective</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Assessment</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Plan</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody class="divide-y divide-slate-100">
+                                    {% for record in records %}
+                                    <tr class="hover:bg-slate-50 transition">
+                                        <td class="px-5 py-4 font-semibold text-slate-700">
+                                            {{ record.created_at.strftime("%Y-%m-%d") if record.created_at else "-" }}
+                                        </td>
+                                        <td class="px-5 py-4">
+                                            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                                                {{ record.visit_type or "SOAP Note" }}
+                                            </span>
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">{{ record.subjective or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ record.objective or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ record.assessment or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ record.plan or "-" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <div class="p-6 text-slate-500">
+                                No clinical notes yet.
+                            </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- Diagnoses -->
+                <section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 mb-8 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-950">Diagnoses</h3>
+                            <p class="text-sm text-slate-500">Confirmed and suggested clinical diagnoses</p>
+                        </div>
+
+                        <a href="/emr/patients/{{ patient.id }}/diagnoses/new" class="rounded-2xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700 transition">
+                            + Add Diagnosis
+                        </a>
+                    </div>
+
+                    <div class="overflow-x-auto clinical-scroll">
+                        {% if diagnoses %}
+                            <table class="min-w-full text-sm">
+                                <thead class="bg-slate-50 text-slate-500">
+                                    <tr>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Date</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Diagnosis</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">ICD-10 Code</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody class="divide-y divide-slate-100">
+                                    {% for diagnosis in diagnoses %}
+                                    <tr class="hover:bg-slate-50 transition">
+                                        <td class="px-5 py-4 font-semibold text-slate-700">
+                                            {{ diagnosis.created_at.strftime("%Y-%m-%d") if diagnosis.created_at else "-" }}
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">
+                                            {{ diagnosis.description or "-" }}
+                                        </td>
+                                        <td class="px-5 py-4">
+                                            <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-black text-rose-700 ring-1 ring-rose-100">
+                                                {{ diagnosis.icd10_code or "-" }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <div class="p-6 text-slate-500">
+                                No diagnoses yet.
+                            </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- Vital Signs -->
+                <section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 mb-8 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-950">Vital Signs</h3>
+                            <p class="text-sm text-slate-500">Latest physiological observations</p>
+                        </div>
+
+                        <a href="/emr/patients/{{ patient.id }}/vitals/new" class="rounded-2xl bg-amber-400 px-4 py-2 text-sm font-black text-slate-950 hover:bg-amber-300 transition">
+                            + Add Vital Signs
+                        </a>
+                    </div>
+
+                    <div class="overflow-x-auto clinical-scroll">
+                        {% if vitals %}
+                            <table class="min-w-full text-sm">
+                                <thead class="bg-slate-50 text-slate-500">
+                                    <tr>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Date</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Temp °C</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Heart Rate</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Resp. Rate</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Blood Pressure</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">SpO2 %</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Pain Score</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody class="divide-y divide-slate-100">
+                                    {% for vital in vitals %}
+                                    <tr class="hover:bg-slate-50 transition">
+                                        <td class="px-5 py-4 font-semibold text-slate-700">
+                                            {{ vital.created_at.strftime("%Y-%m-%d %H:%M") if vital.created_at else "-" }}
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">{{ vital.temperature_c or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ vital.heart_rate or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ vital.respiratory_rate or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">
+                                            {% if vital.systolic_bp and vital.diastolic_bp %}
+                                                {{ vital.systolic_bp }}/{{ vital.diastolic_bp }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">{{ vital.oxygen_saturation or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ vital.pain_score or "-" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <div class="p-6 text-slate-500">
+                                No vital signs recorded yet.
+                            </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- Prescriptions -->
+                <section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 mb-8 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-950">Prescriptions</h3>
+                            <p class="text-sm text-slate-500">Medication orders and treatment status</p>
+                        </div>
+
+                        <a href="/emr/patients/{{ patient.id }}/prescriptions/new" class="rounded-2xl bg-cyan-500 px-4 py-2 text-sm font-black text-white hover:bg-cyan-600 transition">
+                            + Add Prescription
+                        </a>
+                    </div>
+
+                    <div class="overflow-x-auto clinical-scroll">
+                        {% if prescriptions %}
+                            <table class="min-w-full text-sm">
+                                <thead class="bg-slate-50 text-slate-500">
+                                    <tr>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Date</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Medication</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Brand</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Strength</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Dose</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Frequency</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Duration</th>
+                                        <th class="px-5 py-4 text-left font-black uppercase text-xs">Status</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody class="divide-y divide-slate-100">
+                                    {% for prescription in prescriptions %}
+                                    <tr class="hover:bg-slate-50 transition">
+                                        <td class="px-5 py-4 font-semibold text-slate-700">
+                                            {{ prescription.created_at.strftime("%Y-%m-%d") if prescription.created_at else "-" }}
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">
+                                            {{ prescription.medication.generic_name if prescription.medication else "-" }}
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">
+                                            {{ prescription.medication.brand_name if prescription.medication else "-" }}
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">
+                                            {{ prescription.medication.strength if prescription.medication else "-" }}
+                                        </td>
+                                        <td class="px-5 py-4 text-slate-700">{{ prescription.dose or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ prescription.frequency or "-" }}</td>
+                                        <td class="px-5 py-4 text-slate-700">{{ prescription.duration or "-" }}</td>
+                                        <td class="px-5 py-4">
+                                            <span class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-black text-cyan-700 ring-1 ring-cyan-100">
+                                                {{ prescription.status or "-" }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <div class="p-6 text-slate-500">
+                                No prescriptions yet.
+                            </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- Orders and Results -->
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+                    <div class="rounded-3xl bg-white p-6 shadow-soft border border-slate-200">
+                        <p class="text-xs font-black uppercase tracking-wide text-slate-500">Lab Results</p>
+                        <p class="mt-3 text-3xl font-black text-slate-950">
+                            {{ lab_results|length }}
+                        </p>
+                        <p class="text-sm text-slate-500">result(s)</p>
+                    </div>
+
+                    <div class="rounded-3xl bg-white p-6 shadow-soft border border-slate-200">
+                        <p class="text-xs font-black uppercase tracking-wide text-slate-500">Radiology Reports</p>
+                        <p class="mt-3 text-3xl font-black text-slate-950">
+                            {{ radiology_reports|length }}
+                        </p>
+                        <p class="text-sm text-slate-500">report(s)</p>
+                    </div>
+
+                    <div class="rounded-3xl bg-white p-6 shadow-soft border border-slate-200">
+                        <p class="text-xs font-black uppercase tracking-wide text-slate-500">Prescriptions</p>
+                        <p class="mt-3 text-3xl font-black text-slate-950">
+                            {{ prescriptions|length }}
+                        </p>
+                        <p class="text-sm text-slate-500">prescription(s)</p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- AI Parser JavaScript -->
+    <script>
+        function getCsrfToken() {
+            const tokenElement = document.querySelector('meta[name="csrf-token"]');
+
+            if (!tokenElement) {
+                return "";
+            }
+
+            return tokenElement.getAttribute("content");
+        }
+
+        function showAiStatus(message, type) {
+            const statusBox = document.getElementById("aiParserStatus");
+
+            if (!statusBox) {
+                return;
+            }
+
+            const colors = {
+                success: "bg-emerald-500/15 text-emerald-100 ring-emerald-300/30",
+                danger: "bg-rose-500/15 text-rose-100 ring-rose-300/30",
+                warning: "bg-amber-500/15 text-amber-100 ring-amber-300/30",
+                info: "bg-cyan-500/15 text-cyan-100 ring-cyan-300/30"
+            };
+
+            statusBox.innerHTML = `
+                <div class="rounded-2xl px-4 py-3 text-sm font-bold ring-1 ${colors[type] || colors.info}">
+                    ${message}
+                </div>
+            `;
+        }
+
+        function setTextContent(id, value) {
+            const element = document.getElementById(id);
+
+            if (element) {
+                element.textContent = value || "-";
+            }
+        }
+
+        function renderIcdCodes(codes) {
+            const list = document.getElementById("aiIcdList");
+
+            if (!list) {
+                return;
+            }
+
+            list.innerHTML = "";
+
+            if (!codes || codes.length === 0) {
+                list.innerHTML = "<li class='text-slate-600'>No ICD-10 suggestions returned.</li>";
+                return;
+            }
+
+            codes.forEach(function (item) {
+                const li = document.createElement("li");
+                li.className = "rounded-2xl bg-slate-50 px-4 py-3 text-slate-700";
+                li.textContent = `${item.code} - ${item.description} (${item.confidence})`;
+                list.appendChild(li);
+            });
+        }
+
+        async function parseClinicalNote() {
+            const button = document.getElementById("aiParseButton");
+            const buttonText = document.getElementById("aiButtonText");
+            const textArea = document.getElementById("aiRawClinicalText");
+            const resultBox = document.getElementById("aiParserResult");
+
+            if (!button || !textArea) {
+                return;
+            }
+
+            const patientId = button.dataset.patientId;
+            const rawText = textArea.value.trim();
+
+            if (!rawText) {
+                showAiStatus("Please enter a raw clinical note first.", "warning");
+                return;
+            }
+
+            button.disabled = true;
+            button.classList.add("ai-loading");
+
+            if (buttonText) {
+                buttonText.textContent = "Analyzing...";
+            }
+
+            showAiStatus("AI is analyzing the clinical note. Please wait...", "info");
+
+            try {
+                const response = await fetch(`/ai-layer/patients/${patientId}/parse-soap`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCsrfToken()
+                    },
+                    body: JSON.stringify({
+                        raw_text: rawText,
+                        save_to_emr: true
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || "AI parser failed.");
+                }
+
+                setTextContent("aiSubjective", data.soap.subjective);
+                setTextContent("aiObjective", data.soap.objective);
+                setTextContent("aiAssessment", data.soap.assessment);
+                setTextContent("aiPlan", data.soap.plan);
+                renderIcdCodes(data.icd10_codes);
+
+                if (resultBox) {
+                    resultBox.classList.remove("hidden");
+                }
+
+                showAiStatus("AI SOAP note saved successfully. Refreshing EMR...", "success");
+
+                setTimeout(function () {
+                    window.location.reload();
+                }, 1200);
+
+            } catch (error) {
+                showAiStatus(error.message, "danger");
+
+            } finally {
+                button.disabled = false;
+                button.classList.remove("ai-loading");
+
+                if (buttonText) {
+                    buttonText.textContent = "✨ Analyze Note with AI";
+                }
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const button = document.getElementById("aiParseButton");
+
+            if (button) {
+                button.addEventListener("click", parseClinicalNote);
+            }
+        });
+    </script>
+</body>
+</html>

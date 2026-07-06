@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% set page_title = "iHIS | Radiology" %}
+{% set header_title = "Radiology" %}
+
+{% block content %}
+
+<section class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white shadow-soft mb-8">
+    <div class="px-8 py-8">
+        <span class="rounded-full bg-indigo-400/15 px-3 py-1 text-xs font-bold text-indigo-200 ring-1 ring-indigo-300/20">
+            Imaging Workflow
+        </span>
+        <h1 class="mt-4 text-4xl font-black">Radiology</h1>
+        <p class="mt-2 text-slate-300">Manage imaging orders, reports, and DICOM/JPEG viewer placeholders.</p>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 p-6">
+        <h3 class="text-xl font-black mb-4">New Imaging Order</h3>
+
+        <form method="POST" action="{{ url_for('radiology.create_order') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label class="text-sm font-bold">Patient</label>
+            <select name="patient_id" class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 p-3" required>
+                {% for patient in patients %}
+                    <option value="{{ patient.id }}">{{ patient.medical_record_number }}</option>
+                {% endfor %}
+            </select>
+
+            <label class="text-sm font-bold">Study Type</label>
+            <input type="text" name="study_type" class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 p-3" placeholder="X-Ray, CT, MRI..." required>
+
+            <label class="text-sm font-bold">Body Part</label>
+            <input type="text" name="body_part" class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 p-3" placeholder="Chest, abdomen...">
+
+            <label class="text-sm font-bold">Priority</label>
+            <select name="priority" class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 p-3">
+                <option value="routine">Routine</option>
+                <option value="urgent">Urgent</option>
+                <option value="critical">Critical</option>
+            </select>
+
+            <button class="w-full rounded-2xl bg-indigo-600 px-5 py-3 text-white font-black hover:bg-indigo-700">
+                Create Imaging Order
+            </button>
+        </form>
+    </div>
+
+    <div class="xl:col-span-2 rounded-[2rem] bg-white shadow-soft border border-slate-200 p-6">
+        <h3 class="text-xl font-black mb-4">Imaging Viewer Placeholder</h3>
+
+        <div class="rounded-[2rem] bg-slate-950 p-8 text-white text-center mb-6">
+            <div class="text-6xl mb-4">🩻</div>
+            <h4 class="text-2xl font-black">DICOM / JPEG Viewer</h4>
+            <p class="text-slate-400 mt-2">Future imaging viewer card for radiology studies.</p>
+        </div>
+
+        <div class="space-y-4">
+            {% for order in orders %}
+            <div class="rounded-3xl bg-slate-50 border border-slate-100 p-5">
+                <div class="flex justify-between">
+                    <div>
+                        <p class="font-black">{{ order.study_type }} - {{ order.body_part or "General" }}</p>
+                        <p class="text-sm text-slate-500">Patient: {{ order.patient.medical_record_number if order.patient else "-" }}</p>
+                    </div>
+                    <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700">
+                        {{ order.status }}
+                    </span>
+                </div>
+
+                <form method="POST" action="{{ url_for('radiology.add_report', order_id=order.id) }}" class="mt-4 grid grid-cols-1 gap-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <textarea name="findings" class="rounded-2xl bg-white p-3" placeholder="Findings"></textarea>
+                    <textarea name="impression" class="rounded-2xl bg-white p-3" placeholder="Impression"></textarea>
+                    <input name="image_link" class="rounded-2xl bg-white p-3" placeholder="Image link / DICOM reference">
+                    <button class="rounded-2xl bg-slate-900 px-4 py-3 text-white font-black">Save Report</button>
+                </form>
+            </div>
+            {% else %}
+            <p class="text-slate-500">No radiology orders yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,149 @@
+:root {
+  --ink: #18212f;
+  --muted: #637083;
+  --line: #dde4ec;
+  --panel: #ffffff;
+  --page: #f4f7fa;
+  --accent: #217c7e;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: #17202b;
+  color: #fff;
+  padding: 24px 18px;
+}
+
+.brand {
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin-bottom: 28px;
+}
+
+.sidebar .nav-link {
+  color: #dbe4ed;
+  border-radius: 8px;
+}
+
+.sidebar .nav-link:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+
+.content {
+  padding: 24px;
+}
+
+.topbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.stats-grid,
+.widget-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.panel,
+.metric,
+.widget,
+.login-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(24, 33, 47, 0.05);
+}
+
+.panel {
+  padding: 20px;
+}
+
+.metric,
+.widget {
+  padding: 16px;
+}
+
+.metric span,
+.widget span {
+  color: var(--muted);
+  display: block;
+  font-size: 0.9rem;
+}
+
+.metric strong {
+  display: block;
+  font-size: 2rem;
+}
+
+.flow {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.flow span {
+  background: #e8f4f4;
+  border: 1px solid #c9e3e4;
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 10px;
+  text-align: center;
+}
+
+.login-screen {
+  align-items: center;
+  display: flex;
+  min-height: 100vh;
+  justify-content: center;
+}
+
+.login-panel {
+  max-width: 420px;
+  padding: 28px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+  }
+
+  .stats-grid,
+  .widget-grid,
+  .flow {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .stats-grid,
+  .widget-grid,
+  .flow {
+    grid-template-columns: 1fr;
+  }
+}
+

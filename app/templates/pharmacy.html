@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% set page_title = "iHIS | Pharmacy" %}
+{% set header_title = "Pharmacy" %}
+
+{% block content %}
+
+<section class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white shadow-soft mb-8">
+    <div class="px-8 py-8">
+        <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/20">
+            Dispensing Queue
+        </span>
+
+        <h1 class="mt-4 text-4xl font-black">
+            Pharmacy
+        </h1>
+
+        <p class="mt-2 text-slate-300">
+            Medication verification, dispensing, and prescription fulfillment.
+        </p>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Total Prescriptions
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ prescriptions|length }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Medication orders
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Active Queue
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ prescriptions|selectattr("status", "equalto", "active")|list|length }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Waiting fulfillment
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Dispensed
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ prescriptions|selectattr("status", "equalto", "dispensed")|list|length }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Completed medications
+        </p>
+    </div>
+</section>
+
+<section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
+    <div class="px-6 py-5 border-b border-slate-100">
+        <h3 class="text-xl font-black text-slate-950">
+            Prescription Fulfillment Queue
+        </h3>
+
+        <p class="text-sm text-slate-500">
+            Review prescriptions and update dispensing status.
+        </p>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500">
+                <tr>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Patient</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Medication</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Brand</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Strength</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Dose</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Frequency</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Duration</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Status</th>
+                    <th class="px-5 py-4 text-left font-black uppercase text-xs">Action</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-slate-100">
+                {% for prescription in prescriptions %}
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-5 py-4">
+                        {{ prescription.patient.medical_record_number if prescription.patient else "-" }}
+                    </td>
+
+                    <td class="px-5 py-4 font-semibold text-slate-800">
+                        {{ prescription.medication.generic_name if prescription.medication else "-" }}
+                    </td>
+
+                    <td class="px-5 py-4">
+                        {{ prescription.medication.brand_name if prescription.medication else "-" }}
+                    </td>
+
+                    <td class="px-5 py-4">
+                        {{ prescription.medication.strength if prescription.medication else "-" }}
+                    </td>
+
+                    <td class="px-5 py-4">
+                        {{ prescription.dose or "-" }}
+                    </td>
+
+                    <td class="px-5 py-4">
+                        {{ prescription.frequency or "-" }}
+                    </td>
+
+                    <td class="px-5 py-4">
+                        {{ prescription.duration or "-" }}
+                    </td>
+
+                    <td class="px-5 py-4">
+                        {% if prescription.status == "dispensed" %}
+                            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
+                                Dispensed
+                            </span>
+                        {% elif prescription.status == "cancelled" %}
+                            <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-black text-rose-700 ring-1 ring-rose-100">
+                                Cancelled
+                            </span>
+                        {% else %}
+                            <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700 ring-1 ring-amber-100">
+                                {{ prescription.status or "active" }}
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td class="px-5 py-4">
+                        <form method="POST" action="{{ url_for('pharmacy.dispense', prescription_id=prescription.id) }}" class="flex gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                            <select name="status" class="rounded-xl bg-slate-50 px-3 py-2 text-sm border border-slate-200">
+                                <option value="dispensed">Dispensed</option>
+                                <option value="active">Active</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+
+                            <button class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700">
+                                Update
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="px-5 py-8 text-slate-500">
+                        No prescriptions available yet. Add prescriptions from the patient EMR page first.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

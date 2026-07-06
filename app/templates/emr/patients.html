@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+
+{% set page_title = "iHIS | Patients" %}
+{% set header_title = "Patients Registry" %}
+
+{% block content %}
+
+<section class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white shadow-soft overflow-hidden mb-8">
+    <div class="px-8 py-8 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
+        <div>
+            <div class="flex flex-wrap items-center gap-3 mb-3">
+                <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-white/20">
+                    Patient Registry
+                </span>
+
+                <span class="rounded-full bg-cyan-400/15 px-3 py-1 text-xs font-bold text-cyan-200 ring-1 ring-cyan-300/20">
+                    EMR Ready
+                </span>
+
+                <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/20">
+                    {{ patients|length }} Record(s)
+                </span>
+            </div>
+
+            <h1 class="text-4xl font-black tracking-tight">
+                Patients
+            </h1>
+
+            <p class="mt-2 text-slate-300 max-w-3xl">
+                Search, review, and open patient electronic medical records with a clean clinical registry view.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <a
+                href="{{ url_for('emr.new_patient') }}"
+                class="inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-black/20 hover:bg-slate-100 transition"
+            >
+                + Register New Patient
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Total Patients
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            {{ patients|length }}
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Registered EMR records
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Registry Status
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            Active
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Patient index available
+        </p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
+            Clinical Access
+        </p>
+
+        <p class="mt-4 text-4xl font-black text-slate-950">
+            EMR
+        </p>
+
+        <p class="mt-1 text-sm text-slate-500">
+            Open records instantly
+        </p>
+    </div>
+</section>
+
+<section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
+    <div class="px-6 py-5 border-b border-slate-100">
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+            <div>
+                <h3 class="text-xl font-black text-slate-950">
+                    Patient Directory
+                </h3>
+
+                <p class="text-sm text-slate-500">
+                    Search by name, national ID, medical record number, phone, or blood type.
+                </p>
+            </div>
+
+            <a
+                href="{{ url_for('emr.new_patient') }}"
+                class="inline-flex items-center justify-center rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-black text-white hover:bg-indigo-700 transition shadow-lg shadow-indigo-900/20"
+            >
+                + Register New Patient
+            </a>
+        </div>
+
+        <div class="mt-5 relative">
+            <div class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                🔎
+            </div>
+
+            <input
+                id="patientSearchInput"
+                type="text"
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-4 pl-12 pr-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                placeholder="Search patients by name, ID, MRN, phone, gender, or blood type..."
+            >
+        </div>
+    </div>
+
+    <div class="overflow-x-auto clinical-scroll">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500">
+                <tr>
+                    <th class="px-6 py-4 text-left font-black uppercase text-xs">
+                        Full Name
+                    </th>
+
+                    <th class="px-6 py-4 text-left font-black uppercase text-xs">
+                        Age / Date of Birth
+                    </th>
+
+                    <th class="px-6 py-4 text-left font-black uppercase text-xs">
+                        MRN
+                    </th>
+
+                    <th class="px-6 py-4 text-left font-black uppercase text-xs">
+                        National ID
+                    </th>
+
+                    <th class="px-6 py-4 text-left font-black uppercase text-xs">
+                        Gender / Blood Type
+                    </th>
+
+                    <th class="px-6 py-4 text-left font-black uppercase text-xs">
+                        Phone Number
+                    </th>
+
+                    <th class="px-6 py-4 text-right font-black uppercase text-xs">
+                        Actions
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody id="patientsTableBody" class="divide-y divide-slate-100">
+                {% for patient in patients %}
+                    {% set patient_name = patient.user.full_name if patient.user else "Unlinked Patient" %}
+                    {% set patient_id_number = patient.national_id if patient.national_id is defined and patient.national_id else "-" %}
+
+                    <tr
+                        class="patient-row hover:bg-slate-50 transition"
+                        data-search="{{ patient_name }} {{ patient.medical_record_number }} {{ patient_id_number }} {{ patient.sex }} {{ patient.blood_type }} {{ patient.phone }}"
+                    >
+                        <td class="px-6 py-5">
+                            <div class="flex items-center gap-4">
+                                <div class="h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-white font-black shadow-lg shadow-indigo-900/10">
+                                    {{ patient_name[:1]|upper }}
+                                </div>
+
+                                <div>
+                                    <p class="font-black text-slate-950">
+                                        {{ patient_name }}
+                                    </p>
+
+                                    <p class="text-xs font-semibold text-slate-500">
+                                        Patient ID: {{ patient.id }}
+                                    </p>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-5">
+                            <div>
+                                <p
+                                    class="patient-age font-black text-slate-950"
+                                    data-dob="{{ patient.date_of_birth if patient.date_of_birth else '' }}"
+                                >
+                                    -
+                                </p>
+
+                                <p class="text-xs font-semibold text-slate-500">
+                                    DOB: {{ patient.date_of_birth or "-" }}
+                                </p>
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-5">
+                            <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700 ring-1 ring-indigo-100">
+                                {{ patient.medical_record_number or "-" }}
+                            </span>
+                        </td>
+
+                        <td class="px-6 py-5">
+                            <span class="font-bold text-slate-700">
+                                {{ patient_id_number }}
+                            </span>
+                        </td>
+
+                        <td class="px-6 py-5">
+                            <div class="flex flex-wrap gap-2">
+                                {% if patient.sex %}
+                                    <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700 ring-1 ring-slate-200">
+                                        {{ patient.sex }}
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-500 ring-1 ring-slate-200">
+                                        Unknown
+                                    </span>
+                                {% endif %}
+
+                                {% if patient.blood_type %}
+                                    <span class="inline-flex rounded-full bg-red-50 px-3 py-1 text-xs font-black text-red-700 ring-1 ring-red-100">
+                                        {{ patient.blood_type }}
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-500 ring-1 ring-slate-200">
+                                        Blood: -
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td class="px-6 py-5">
+                            <p class="font-bold text-slate-700">
+                                {{ patient.phone or "-" }}
+                            </p>
+                        </td>
+
+                        <td class="px-6 py-5 text-right">
+                            <a
+                                href="{{ url_for('emr.patient_record', patient_id=patient.id) }}"
+                                class="inline-flex items-center justify-center rounded-2xl bg-slate-950 px-4 py-2.5 text-xs font-black text-white hover:bg-indigo-700 transition shadow-lg shadow-slate-900/10"
+                            >
+                                Open EMR
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="px-6 py-12">
+                            <div class="text-center">
+                                <div class="mx-auto mb-4 h-16 w-16 rounded-3xl bg-slate-100 flex items-center justify-center text-3xl">
+                                    👤
+                                </div>
+
+                                <h4 class="text-lg font-black text-slate-950">
+                                    No patients registered yet
+                                </h4>
+
+                                <p class="mt-2 text-sm text-slate-500">
+                                    Start by creating your first patient record.
+                                </p>
+
+                                <a
+                                    href="{{ url_for('emr.new_patient') }}"
+                                    class="mt-5 inline-flex items-center justify-center rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-black text-white hover:bg-indigo-700 transition"
+                                >
+                                    + Register New Patient
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div id="patientsEmptySearchState" class="hidden px-6 py-14 text-center border-t border-slate-100">
+        <div class="mx-auto mb-4 h-16 w-16 rounded-3xl bg-slate-100 flex items-center justify-center text-3xl">
+            🔎
+        </div>
+
+        <h4 class="text-lg font-black text-slate-950">
+            No matching patients found
+        </h4>
+
+        <p class="mt-2 text-sm text-slate-500">
+            Try searching by another name, ID number, MRN, phone number, gender, or blood type.
+        </p>
+
+        <button
+            type="button"
+            id="clearPatientSearchButton"
+            class="mt-5 inline-flex items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-700 transition"
+        >
+            Clear Search
+        </button>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function calculateAgeFromDob(dobValue) {
+        if (!dobValue) {
+            return "-";
+        }
+
+        const dob = new Date(dobValue);
+
+        if (Number.isNaN(dob.getTime())) {
+            return "-";
+        }
+
+        const today = new Date();
+        let age = today.getFullYear() - dob.getFullYear();
+
+        const monthDifference = today.getMonth() - dob.getMonth();
+        const dayDifference = today.getDate() - dob.getDate();
+
+        if (monthDifference < 0 || (monthDifference === 0 && dayDifference < 0)) {
+            age -= 1;
+        }
+
+        if (age < 0 || age > 130) {
+            return "-";
+        }
+
+        return `${age} years`;
+    }
+
+    function updatePatientAges() {
+        const ageElements = document.querySelectorAll(".patient-age");
+
+        ageElements.forEach(function (element) {
+            const dob = element.getAttribute("data-dob");
+            element.textContent = calculateAgeFromDob(dob);
+        });
+    }
+
+    function filterPatients() {
+        const input = document.getElementById("patientSearchInput");
+        const rows = document.querySelectorAll(".patient-row");
+        const emptyState = document.getElementById("patientsEmptySearchState");
+
+        if (!input || !emptyState) {
+            return;
+        }
+
+        const query = input.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        rows.forEach(function (row) {
+            const searchableText = (row.getAttribute("data-search") || "").toLowerCase();
+            const isVisible = searchableText.includes(query);
+
+            row.classList.toggle("hidden", !isVisible);
+
+            if (isVisible) {
+                visibleCount += 1;
+            }
+        });
+
+        if (rows.length > 0 && visibleCount === 0) {
+            emptyState.classList.remove("hidden");
+        } else {
+            emptyState.classList.add("hidden");
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        updatePatientAges();
+
+        const input = document.getElementById("patientSearchInput");
+        const clearButton = document.getElementById("clearPatientSearchButton");
+
+        if (input) {
+            input.addEventListener("input", filterPatients);
+        }
+
+        if (clearButton && input) {
+            clearButton.addEventListener("click", function () {
+                input.value = "";
+                filterPatients();
+                input.focus();
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>Add Diagnosis</h2>
+            <p class="text-muted">
+                Patient: {{ patient.medical_record_number }}
+            </p>
+        </div>
+
+        <a href="/emr/patients/{{ patient.id }}" class="btn btn-secondary">
+            Back to EMR
+        </a>
+    </div>
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+            <label class="form-label">Diagnosis Description</label>
+            <textarea
+                name="description"
+                class="form-control"
+                rows="4"
+                placeholder="Example: Mild tension headache"
+                required
+            ></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">ICD-10 Code</label>
+            <input
+                type="text"
+                name="icd10_code"
+                class="form-control"
+                placeholder="Example: G44.2"
+            >
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Save Diagnosis
+        </button>
+
+        <a href="/emr/patients/{{ patient.id }}" class="btn btn-secondary">
+            Cancel
+        </a>
+    </form>
+</section>
+{% endblock %}

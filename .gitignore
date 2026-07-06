@@ -1,0 +1,119 @@
+# ==============================
+# Python cache files
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# ==============================
+# Virtual environments
+# ==============================
+.venv/
+venv/
+env/
+ENV/
+
+# ==============================
+# Environment variables / secrets
+# ==============================
+.env
+.env.*
+!.env.example
+
+# ==============================
+# Flask / instance folder
+# ==============================
+instance/
+
+# ==============================
+# Local databases
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+
+# ==============================
+# Uploaded patient files / images
+# ==============================
+uploads/
+app/uploads/
+static/uploads/
+app/static/uploads/
+static/results/
+app/static/results/
+static/patient_uploads/
+app/static/patient_uploads/
+static/radiology_uploads/
+app/static/radiology_uploads/
+static/dental_uploads/
+app/static/dental_uploads/
+
+# Keep empty upload folders if you add .gitkeep files
+!uploads/.gitkeep
+!app/uploads/.gitkeep
+!static/uploads/.gitkeep
+!app/static/uploads/.gitkeep
+!static/results/.gitkeep
+!app/static/results/.gitkeep
+
+# ==============================
+# Logs
+# ==============================
+*.log
+logs/
+app.log
+
+# ==============================
+# Testing / coverage
+# ==============================
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# ==============================
+# Build files
+# ==============================
+build/
+dist/
+*.egg-info/
+
+# ==============================
+# IDE / editor files
+# ==============================
+.vscode/
+.idea/
+
+# ==============================
+# OS files
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Jupyter / notebooks checkpoints
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# Large AI model files
+# ==============================
+*.h5
+*.keras
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+model/
+models_trained/
+checkpoints/
