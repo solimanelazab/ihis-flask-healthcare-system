@@ -144,6 +144,36 @@ class Patient(db.Model, TimestampMixin):
     )
 
     user = db.relationship("User")
+    
+    class DentalImaging(db.Model):
+    __tablename__ = "dental_imaging"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    patient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("patients.id"),
+        nullable=True,
+        index=True
+    )
+
+    image_path = db.Column(
+        db.String(255),
+        nullable=False
+    )
+
+    segmentation_results = db.Column(
+        db.Text,
+        nullable=True
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    patient = db.relationship("Patient")
 
 
 class Doctor(db.Model, TimestampMixin):
