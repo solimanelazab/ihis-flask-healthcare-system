@@ -16,7 +16,10 @@ role_permissions = db.Table(
 class TimestampMixin:
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(
-        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+        db.DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
     )
     deleted_at = db.Column(db.DateTime)
 
@@ -85,67 +88,68 @@ class Patient(db.Model, TimestampMixin):
         db.Integer,
         db.ForeignKey("users.id"),
         unique=True,
-        nullable=True
+        nullable=True,
     )
 
     full_name = db.Column(
         db.String(160),
         nullable=False,
-        default="Unnamed Patient"
+        default="Unnamed Patient",
     )
 
     national_id = db.Column(
         db.String(80),
         unique=True,
         nullable=True,
-        index=True
+        index=True,
     )
 
     medical_record_number = db.Column(
         db.String(40),
         unique=True,
         nullable=False,
-        index=True
+        index=True,
     )
 
     date_of_birth = db.Column(
         db.Date,
-        nullable=True
+        nullable=True,
     )
 
     sex = db.Column(
         db.String(20),
-        nullable=True
+        nullable=True,
     )
 
     phone = db.Column(
         db.String(40),
-        nullable=True
+        nullable=True,
     )
 
     address = db.Column(
         db.String(255),
-        nullable=True
+        nullable=True,
     )
 
     blood_type = db.Column(
         db.String(8),
-        nullable=True
+        nullable=True,
     )
 
     allergies = db.Column(
         db.Text,
-        nullable=True
+        nullable=True,
     )
 
     chronic_diseases = db.Column(
         db.Text,
-        nullable=True
+        nullable=True,
     )
 
     user = db.relationship("User")
-    
-    class DentalImaging(db.Model):
+
+
+class DentalImaging(db.Model):
     __tablename__ = "dental_imaging"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -154,23 +158,23 @@ class Patient(db.Model, TimestampMixin):
         db.Integer,
         db.ForeignKey("patients.id"),
         nullable=True,
-        index=True
+        index=True,
     )
 
     image_path = db.Column(
         db.String(255),
-        nullable=False
+        nullable=False,
     )
 
     segmentation_results = db.Column(
         db.Text,
-        nullable=True
+        nullable=True,
     )
 
     created_at = db.Column(
         db.DateTime,
         default=datetime.utcnow,
-        nullable=False
+        nullable=False,
     )
 
     patient = db.relationship("Patient")
@@ -422,6 +426,7 @@ def seed_reference_data():
         "admin": "Administration",
         "super_admin": "Super Admin",
     }
+
     for name, label in roles.items():
         if not Role.query.filter_by(name=name).first():
             db.session.add(Role(name=name, label=label))
@@ -431,7 +436,9 @@ def seed_reference_data():
             db.session.add(Department(name=department))
 
     db.session.flush()
+
     medicine = Department.query.filter_by(name="Medicine").first()
+
     for specialty in ["Internal Medicine", "Cardiology", "Pediatrics", "Family Medicine"]:
         if not Specialty.query.filter_by(name=specialty).first():
             db.session.add(Specialty(name=specialty, department=medicine))
@@ -443,4 +450,3 @@ def seed_reference_data():
         db.session.add(user)
 
     db.session.commit()
-
