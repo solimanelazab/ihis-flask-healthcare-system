@@ -1,0 +1,698 @@
+{% extends "base.html" %}
+
+{% set page_title = "iHIS | Orthopedic & Trauma Care" %}
+{% set header_title = "Orthopedic & Trauma Care" %}
+
+{% block content %}
+
+<section class="space-y-8">
+
+    <!-- Page Header -->
+    <div class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-8 text-white shadow-2xl">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <p class="text-sm font-semibold uppercase tracking-[0.35em] text-cyan-300">
+                    Specialized Clinical Module
+                </p>
+                <h1 class="mt-3 text-3xl font-black tracking-tight md:text-4xl">
+                    Orthopedic & Trauma Care
+                </h1>
+                <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-300">
+                    Document musculoskeletal injury assessments, range of motion metrics,
+                    treatment plans, and simulated AI fracture analytics from orthopedic radiographs.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-sm">
+                <div class="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+                    <p class="text-xs uppercase tracking-wider text-slate-300">Cases</p>
+                    <p class="mt-1 text-2xl font-black">{{ cases|length }}</p>
+                </div>
+                <div class="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
+                    <p class="text-xs uppercase tracking-wider text-slate-300">AI Status</p>
+                    <p class="mt-1 text-sm font-bold text-emerald-300">Mock Detector Ready</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+
+        <!-- Left Card: Clinical Assessment -->
+        <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/70">
+            <div class="mb-6 flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.25em] text-indigo-600">
+                        Clinical Assessment
+                    </p>
+                    <h2 class="mt-2 text-2xl font-black text-slate-950">
+                        Mobility & Trauma Evaluation
+                    </h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Record affected region, injury classification, ROM, and treatment plan.
+                    </p>
+                </div>
+
+                <span class="rounded-full bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700">
+                    Orthopedic Form
+                </span>
+            </div>
+
+            <form id="orthopedicCaseForm" class="space-y-5">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div>
+                    <label class="mb-2 block text-sm font-bold text-slate-700">
+                        Patient
+                    </label>
+                    <select
+                        name="patient_id"
+                        id="patientSelect"
+                        required
+                        class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                    >
+                        <option value="">Select patient</option>
+                        {% for patient in patients %}
+                            <option
+                                value="{{ patient.id }}"
+                                {% if selected_patient and selected_patient.id == patient.id %}selected{% endif %}
+                            >
+                                {{ patient.medical_record_number }} — {{ patient.full_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">
+                            Affected Region
+                        </label>
+                        <select
+                            name="affected_region"
+                            required
+                            class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                        >
+                            <option value="">Select region</option>
+                            <option>Knee</option>
+                            <option>Shoulder</option>
+                            <option>Femur</option>
+                            <option>Hip</option>
+                            <option>Spine</option>
+                            <option>Wrist</option>
+                            <option>Radius / Ulna</option>
+                            <option>Tibia / Fibula</option>
+                            <option>Ankle</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">
+                            Injury Type
+                        </label>
+                        <select
+                            name="injury_type"
+                            required
+                            class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                        >
+                            <option value="">Select injury type</option>
+                            <option>Closed Fracture</option>
+                            <option>Compound Fracture</option>
+                            <option>Spiral Fracture</option>
+                            <option>Greenstick Fracture</option>
+                            <option>Dislocation</option>
+                            <option>Ligament Injury</option>
+                            <option>Soft Tissue Trauma</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-bold text-slate-700">
+                        Fracture Classification
+                    </label>
+                    <input
+                        type="text"
+                        name="fracture_classification"
+                        placeholder="Example: AO/OTA 23-A2, Garden II, Salter-Harris II"
+                        class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                    >
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">
+                            Flexion ROM
+                        </label>
+                        <div class="relative">
+                            <input
+                                type="number"
+                                name="flexion_degrees"
+                                min="0"
+                                max="180"
+                                placeholder="Example: 120"
+                                class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 pr-14 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                            >
+                            <span class="absolute right-4 top-3 text-sm font-bold text-slate-400">°</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">
+                            Extension ROM
+                        </label>
+                        <div class="relative">
+                            <input
+                                type="number"
+                                name="extension_degrees"
+                                min="-30"
+                                max="180"
+                                placeholder="Example: 0"
+                                class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 pr-14 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                            >
+                            <span class="absolute right-4 top-3 text-sm font-bold text-slate-400">°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">
+                            Weight-Bearing Status
+                        </label>
+                        <select
+                            name="weight_bearing_status"
+                            class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                        >
+                            <option value="">Select status</option>
+                            <option>Full weight-bearing</option>
+                            <option>Partial weight-bearing</option>
+                            <option>Non-weight-bearing</option>
+                            <option>Weight-bearing as tolerated</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-bold text-slate-700">
+                            Treatment Plan
+                        </label>
+                        <select
+                            name="treatment_plan"
+                            required
+                            class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                        >
+                            <option value="">Select treatment</option>
+                            <option>Conservative Management</option>
+                            <option>Casting / Splinting</option>
+                            <option>Surgical Fixation</option>
+                            <option>Physiotherapy</option>
+                            <option>Urgent Trauma Referral</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-bold text-slate-700">
+                        Neurovascular Status
+                    </label>
+                    <input
+                        type="text"
+                        name="neurovascular_status"
+                        placeholder="Example: Pulses intact, capillary refill normal, sensation preserved"
+                        class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                    >
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-bold text-slate-700">
+                        Clinical Notes
+                    </label>
+                    <textarea
+                        name="clinical_notes"
+                        rows="4"
+                        placeholder="Document mechanism of injury, swelling, deformity, tenderness, stability tests, and follow-up plan..."
+                        class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+                    ></textarea>
+                </div>
+
+                <div id="caseStatus" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold"></div>
+
+                <button
+                    type="submit"
+                    class="w-full rounded-2xl bg-slate-950 px-5 py-4 text-sm font-black text-white shadow-xl shadow-slate-300 transition hover:-translate-y-0.5 hover:bg-indigo-700"
+                >
+                    + Save Orthopedic Assessment
+                </button>
+            </form>
+        </div>
+
+        <!-- Right Card: Imaging AI Analytics -->
+        <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/70">
+            <div class="mb-6 flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.25em] text-rose-600">
+                        Trauma Imaging
+                    </p>
+                    <h2 class="mt-2 text-2xl font-black text-slate-950">
+                        AI Radiograph Analytics Canvas
+                    </h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Upload an orthopedic radiograph and view a simulated fracture detection overlay.
+                    </p>
+                </div>
+
+                <span id="aiBadge" class="rounded-full bg-slate-100 px-4 py-2 text-xs font-bold text-slate-600">
+                    Awaiting X-ray
+                </span>
+            </div>
+
+            <form id="radiographForm" class="space-y-5">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="rounded-[1.5rem] border-2 border-dashed border-slate-200 bg-slate-50 p-6 text-center transition hover:border-indigo-300 hover:bg-indigo-50/40">
+                    <input
+                        id="radiographInput"
+                        name="radiograph"
+                        type="file"
+                        accept="image/png,image/jpeg,image/jpg"
+                        class="hidden"
+                    >
+
+                    <label for="radiographInput" class="block cursor-pointer">
+                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-2xl text-white shadow-lg">
+                            🦴
+                        </div>
+                        <p class="mt-4 text-lg font-black text-slate-900">
+                            Drop orthopedic X-ray here
+                        </p>
+                        <p class="mt-1 text-sm text-slate-500">
+                            or click to browse JPG, JPEG, PNG
+                        </p>
+                    </label>
+                </div>
+
+                <div id="selectedRadiographName" class="text-sm font-bold text-slate-500">
+                    No file selected.
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full rounded-2xl bg-rose-600 px-5 py-4 text-sm font-black text-white shadow-xl shadow-rose-200 transition hover:-translate-y-0.5 hover:bg-rose-700"
+                >
+                    Analyze Orthopedic Radiograph
+                </button>
+            </form>
+
+            <div id="uploadStatus" class="mt-5 hidden rounded-2xl border px-4 py-3 text-sm font-semibold"></div>
+
+            <!-- Viewer -->
+            <div class="mt-6 overflow-hidden rounded-[1.75rem] border border-slate-900 bg-slate-950 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                    <div>
+                        <h3 class="text-sm font-black text-white">
+                            Radiograph Viewer
+                        </h3>
+                        <p class="text-xs text-slate-400">
+                            Canvas fracture overlay preview
+                        </p>
+                    </div>
+
+                    <span id="viewerStatus" class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-slate-300">
+                        Preview
+                    </span>
+                </div>
+
+                <div class="relative bg-black p-4">
+                    <div class="relative mx-auto max-h-[420px] overflow-hidden rounded-2xl bg-slate-900">
+                        <img
+                            id="radiographPreview"
+                            src=""
+                            alt="Orthopedic radiograph preview"
+                            class="hidden w-full rounded-2xl object-contain"
+                        >
+
+                        <div
+                            id="fractureBox"
+                            class="pointer-events-none absolute hidden rounded-xl border-4 border-rose-500 shadow-[0_0_30px_rgba(244,63,94,0.95)]"
+                        ></div>
+
+                        <div
+                            id="diagnosticBadge"
+                            class="absolute left-5 top-5 hidden rounded-2xl border border-rose-300 bg-rose-600/95 px-4 py-3 text-white shadow-2xl"
+                        >
+                            <p class="text-xs font-bold uppercase tracking-wider text-rose-100">
+                                AI Detection
+                            </p>
+                            <p id="diagnosticText" class="mt-1 text-sm font-black">
+                                Fracture detected
+                            </p>
+                            <p id="confidenceText" class="text-xs text-rose-100">
+                                Confidence: 94%
+                            </p>
+                        </div>
+
+                        <div
+                            id="emptyViewer"
+                            class="flex min-h-[320px] items-center justify-center rounded-2xl border border-white/10 bg-slate-900 text-center"
+                        >
+                            <div>
+                                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-white/10 text-3xl">
+                                    🩻
+                                </div>
+                                <p class="mt-4 text-sm font-bold text-slate-300">
+                                    Upload an X-ray to start AI trauma analysis.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Result Panel -->
+            <div id="aiResultPanel" class="mt-6 hidden rounded-[1.5rem] border border-rose-100 bg-rose-50 p-5">
+                <p class="text-xs font-bold uppercase tracking-[0.25em] text-rose-600">
+                    AI Trauma Impression
+                </p>
+                <h3 id="resultDiagnosis" class="mt-2 text-xl font-black text-slate-950">
+                    Right Distal Radius Fracture
+                </h3>
+
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-white p-4">
+                        <p class="text-xs font-bold uppercase text-slate-400">Confidence</p>
+                        <p id="resultConfidence" class="mt-1 text-lg font-black text-rose-600">94%</p>
+                    </div>
+
+                    <div class="rounded-2xl bg-white p-4">
+                        <p class="text-xs font-bold uppercase text-slate-400">Severity</p>
+                        <p id="resultSeverity" class="mt-1 text-lg font-black text-slate-900">Moderate</p>
+                    </div>
+                </div>
+
+                <p id="resultRecommendation" class="mt-4 text-sm leading-6 text-slate-700">
+                    Immobilization and orthopedic specialist review.
+                </p>
+
+                <p class="mt-4 rounded-2xl bg-white px-4 py-3 text-xs font-semibold leading-5 text-slate-500">
+                    This AI result is a simulated workflow placeholder. Clinician review is required.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orthopedic Case History -->
+    <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/70">
+        <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.25em] text-slate-500">
+                    Orthopedic History
+                </p>
+                <h2 class="mt-2 text-2xl font-black text-slate-950">
+                    Recent Trauma Cases
+                </h2>
+            </div>
+
+            {% if selected_patient %}
+                <span class="rounded-full bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700">
+                    {{ selected_patient.full_name }}
+                </span>
+            {% else %}
+                <span class="rounded-full bg-slate-100 px-4 py-2 text-xs font-bold text-slate-600">
+                    Showing latest 20 cases
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="overflow-hidden rounded-3xl border border-slate-100">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                    <tr>
+                        <th class="px-5 py-4">Patient</th>
+                        <th class="px-5 py-4">Region</th>
+                        <th class="px-5 py-4">Injury</th>
+                        <th class="px-5 py-4">ROM</th>
+                        <th class="px-5 py-4">Treatment</th>
+                        <th class="px-5 py-4">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="caseTableBody" class="divide-y divide-slate-100">
+                    {% for case in cases %}
+                        <tr class="transition hover:bg-slate-50">
+                            <td class="px-5 py-4">
+                                <p class="font-black text-slate-900">
+                                    {{ case.patient.full_name if case.patient else "Unknown patient" }}
+                                </p>
+                                <p class="text-xs text-slate-500">
+                                    {{ case.patient.medical_record_number if case.patient else "No MRN" }}
+                                </p>
+                            </td>
+
+                            <td class="px-5 py-4 font-bold text-slate-700">
+                                {{ case.affected_region }}
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-600">
+                                {{ case.injury_type }}
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-600">
+                                Flexion: {{ case.flexion_degrees if case.flexion_degrees is not none else "-" }}°
+                                <br>
+                                Extension: {{ case.extension_degrees if case.extension_degrees is not none else "-" }}°
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-600">
+                                {{ case.treatment_plan }}
+                            </td>
+
+                            <td class="px-5 py-4">
+                                <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                                    {{ case.status }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="px-5 py-10 text-center text-slate-500">
+                                No orthopedic cases recorded yet.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+    function getCsrfToken() {
+        const csrfInput = document.querySelector('input[name="csrf_token"]');
+        if (csrfInput) {
+            return csrfInput.value;
+        }
+
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        if (csrfMeta) {
+            return csrfMeta.getAttribute("content");
+        }
+
+        return "";
+    }
+
+    function showStatus(element, message, type) {
+        element.classList.remove(
+            "hidden",
+            "border-emerald-200",
+            "bg-emerald-50",
+            "text-emerald-700",
+            "border-rose-200",
+            "bg-rose-50",
+            "text-rose-700",
+            "border-amber-200",
+            "bg-amber-50",
+            "text-amber-700"
+        );
+
+        if (type === "success") {
+            element.classList.add("border-emerald-200", "bg-emerald-50", "text-emerald-700");
+        } else if (type === "error") {
+            element.classList.add("border-rose-200", "bg-rose-50", "text-rose-700");
+        } else {
+            element.classList.add("border-amber-200", "bg-amber-50", "text-amber-700");
+        }
+
+        element.textContent = message;
+    }
+
+    const orthopedicCaseForm = document.getElementById("orthopedicCaseForm");
+    const caseStatus = document.getElementById("caseStatus");
+
+    orthopedicCaseForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const formData = new FormData(orthopedicCaseForm);
+
+        showStatus(caseStatus, "Saving orthopedic assessment...", "warning");
+
+        try {
+            const response = await fetch("{{ url_for('orthopedics.create_case') }}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": getCsrfToken()
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                showStatus(caseStatus, data.message || "Could not save orthopedic case.", "error");
+                return;
+            }
+
+            showStatus(caseStatus, data.message, "success");
+
+            setTimeout(function () {
+                window.location.reload();
+            }, 900);
+
+        } catch (error) {
+            showStatus(caseStatus, "Unexpected error while saving orthopedic assessment.", "error");
+        }
+    });
+
+    const radiographInput = document.getElementById("radiographInput");
+    const selectedRadiographName = document.getElementById("selectedRadiographName");
+    const radiographPreview = document.getElementById("radiographPreview");
+    const emptyViewer = document.getElementById("emptyViewer");
+    const fractureBox = document.getElementById("fractureBox");
+    const diagnosticBadge = document.getElementById("diagnosticBadge");
+    const diagnosticText = document.getElementById("diagnosticText");
+    const confidenceText = document.getElementById("confidenceText");
+    const radiographForm = document.getElementById("radiographForm");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const aiBadge = document.getElementById("aiBadge");
+    const viewerStatus = document.getElementById("viewerStatus");
+    const aiResultPanel = document.getElementById("aiResultPanel");
+    const resultDiagnosis = document.getElementById("resultDiagnosis");
+    const resultConfidence = document.getElementById("resultConfidence");
+    const resultSeverity = document.getElementById("resultSeverity");
+    const resultRecommendation = document.getElementById("resultRecommendation");
+    const patientSelect = document.getElementById("patientSelect");
+
+    radiographInput.addEventListener("change", function () {
+        const file = radiographInput.files[0];
+
+        if (!file) {
+            selectedRadiographName.textContent = "No file selected.";
+            return;
+        }
+
+        selectedRadiographName.textContent = "Selected file: " + file.name;
+
+        const objectUrl = URL.createObjectURL(file);
+
+        radiographPreview.src = objectUrl;
+        radiographPreview.classList.remove("hidden");
+        emptyViewer.classList.add("hidden");
+        fractureBox.classList.add("hidden");
+        diagnosticBadge.classList.add("hidden");
+        viewerStatus.textContent = "Preview";
+        aiBadge.textContent = "Awaiting AI";
+        aiBadge.className = "rounded-full bg-amber-50 px-4 py-2 text-xs font-bold text-amber-700";
+    });
+
+    function drawFractureBox(bbox) {
+        const imageWidth = radiographPreview.clientWidth;
+        const imageHeight = radiographPreview.clientHeight;
+
+        fractureBox.style.left = bbox.x + "%";
+        fractureBox.style.top = bbox.y + "%";
+        fractureBox.style.width = bbox.width + "%";
+        fractureBox.style.height = bbox.height + "%";
+
+        fractureBox.classList.remove("hidden");
+        diagnosticBadge.classList.remove("hidden");
+    }
+
+    radiographForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const file = radiographInput.files[0];
+
+        if (!file) {
+            showStatus(uploadStatus, "Please choose an orthopedic X-ray image first.", "error");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("radiograph", file);
+
+        if (patientSelect.value) {
+            formData.append("patient_id", patientSelect.value);
+        }
+
+        showStatus(uploadStatus, "Uploading radiograph and running AI trauma analytics...", "warning");
+        viewerStatus.textContent = "Processing";
+        aiBadge.textContent = "Analyzing";
+        aiBadge.className = "rounded-full bg-amber-50 px-4 py-2 text-xs font-bold text-amber-700";
+
+        try {
+            const response = await fetch("{{ url_for('orthopedics.upload_radiograph') }}", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": getCsrfToken()
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                showStatus(uploadStatus, data.message || "Radiograph analysis failed.", "error");
+                viewerStatus.textContent = "Failed";
+                return;
+            }
+
+            showStatus(uploadStatus, data.message, "success");
+
+            radiographPreview.src = data.image_url;
+            radiographPreview.classList.remove("hidden");
+            emptyViewer.classList.add("hidden");
+
+            const detection = data.detection;
+            const confidencePercent = Math.round(detection.confidence * 100) + "%";
+
+            diagnosticText.textContent = detection.diagnosis;
+            confidenceText.textContent = "Confidence: " + confidencePercent;
+
+            resultDiagnosis.textContent = detection.diagnosis;
+            resultConfidence.textContent = confidencePercent;
+            resultSeverity.textContent = detection.severity;
+            resultRecommendation.textContent = detection.recommendation;
+
+            aiResultPanel.classList.remove("hidden");
+
+            viewerStatus.textContent = "AI analyzed";
+            aiBadge.textContent = "Fracture Detected";
+            aiBadge.className = "rounded-full bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700";
+
+            setTimeout(function () {
+                drawFractureBox(detection.bbox);
+            }, 350);
+
+        } catch (error) {
+            showStatus(uploadStatus, "Unexpected error while processing the orthopedic radiograph.", "error");
+            viewerStatus.textContent = "Failed";
+        }
+    });
+</script>
+
+{% endblock %}
