@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<form method="post" class="space-y-8">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-sm font-semibold text-indigo-600">Orthopedic clinical documentation</p>
+            <h1 class="mt-1 text-3xl font-black tracking-tight text-slate-950">
+                {% if case %}Edit {{ case.case_number }}{% else %}Create a new orthopedic case{% endif %}
+            </h1>
+        </div>
+        <div class="flex gap-3">
+            <a
+                href="{% if case %}{{ url_for('orthopedics.case_detail', case_id=case.id) }}{% else %}{{ url_for('orthopedics.index') }}{% endif %}"
+                class="rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+            >
+                Cancel
+            </a>
+            <button class="rounded-2xl bg-slate-950 px-6 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-indigo-700">
+                {% if case %}Save changes{% else %}Create case{% endif %}
+            </button>
+        </div>
+    </div>
+
+    <section class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+        <div class="mb-6">
+            <h2 class="text-xl font-extrabold text-slate-950">Patient and encounter</h2>
+            <p class="mt-1 text-sm text-slate-500">Link the case to the correct patient and responsible clinician.</p>
+        </div>
+        <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div class="xl:col-span-2">
+                <label for="patient_id" class="mb-2 block text-sm font-bold text-slate-700">Patient *</label>
+                <select id="patient_id" name="patient_id" required class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+                    <option value="">Select patient</option>
+                    {% for patient in patients %}
+                        {% set selected_patient = request.form.get('patient_id') or (case.patient_id if case else '') %}
+                        <option value="{{ patient.id }}" {% if selected_patient|string == patient.id|string %}selected{% endif %}>
+                            {{ patient.full_name }} — MRN {{ patient.medical_record_number }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="doctor_id" class="mb-2 block text-sm font-bold text-slate-700">Responsible doctor</label>
+                <select id="doctor_id" name="doctor_id" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+                    <option value="">Use my doctor profile / unassigned</option>
+                    {% for doctor in doctors %}
+                        {% set selected_doctor = request.form.get('doctor_id') or (case.doctor_id if case else '') %}
+                        <option value="{{ doctor.id }}" {% if selected_doctor|string == doctor.id|string %}selected{% endif %}>
+                            {{ doctor.user.full_name }}{% if doctor.specialty %} — {{ doctor.specialty.name }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="status" class="mb-2 block text-sm font-bold text-slate-700">Case status *</label>
+                {% set selected_status = request.form.get('status') or (case.status if case else 'active') %}
+                <select id="status" name="status" required class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+                    {% for status in case_statuses %}
+                        <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status|replace('_', ' ')|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <section class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+        <div class="mb-6">
+            <h2 class="text-xl font-extrabold text-slate-950">Injury assessment</h2>
+            <p class="mt-1 text-sm text-slate-500">Document the injury location, mechanism, classification, and examination.</p>
+        </div>
+        <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div>
+                <label for="affected_region" class="mb-2 block text-sm font-bold text-slate-700">Affected region *</label>
+                <input id="affected_region" name="affected_region" required maxlength="120" value="{{ request.form.get('affected_region') or (case.affected_region if case else '') }}" placeholder="e.g. Knee, Shoulder, Femur" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="laterality" class="mb-2 block text-sm font-bold text-slate-700">Laterality *</label>
+                {% set selected_laterality = request.form.get('laterality') or (case.laterality if case else 'not_applicable') %}
+                <select id="laterality" name="laterality" required class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+                    {% for option in laterality_options %}
+                        <option value="{{ option }}" {% if selected_laterality == option %}selected{% endif %}>{{ option|replace('_', ' ')|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="injury_type" class="mb-2 block text-sm font-bold text-slate-700">Injury type *</label>
+                <input id="injury_type" name="injury_type" required maxlength="120" value="{{ request.form.get('injury_type') or (case.injury_type if case else '') }}" placeholder="e.g. Fracture, Dislocation, Sprain" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="fracture_classification" class="mb-2 block text-sm font-bold text-slate-700">Fracture classification</label>
+                <input id="fracture_classification" name="fracture_classification" maxlength="120" value="{{ request.form.get('fracture_classification') or (case.fracture_classification if case else '') }}" placeholder="e.g. Closed, Compound, Spiral" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+
+            <div class="md:col-span-2">
+                <label for="chief_complaint" class="mb-2 block text-sm font-bold text-slate-700">Chief complaint</label>
+                <textarea id="chief_complaint" name="chief_complaint" rows="3" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{{ request.form.get('chief_complaint') or (case.chief_complaint if case else '') }}</textarea>
+            </div>
+            <div class="md:col-span-2">
+                <label for="mechanism_of_injury" class="mb-2 block text-sm font-bold text-slate-700">Mechanism of injury</label>
+                <textarea id="mechanism_of_injury" name="mechanism_of_injury" rows="3" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{{ request.form.get('mechanism_of_injury') or (case.mechanism_of_injury if case else '') }}</textarea>
+            </div>
+            <div class="md:col-span-2">
+                <label for="clinical_findings" class="mb-2 block text-sm font-bold text-slate-700">Clinical findings</label>
+                <textarea id="clinical_findings" name="clinical_findings" rows="4" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{{ request.form.get('clinical_findings') or (case.clinical_findings if case else '') }}</textarea>
+            </div>
+            <div class="md:col-span-2">
+                <label for="neurovascular_status" class="mb-2 block text-sm font-bold text-slate-700">Neurovascular status</label>
+                <textarea id="neurovascular_status" name="neurovascular_status" rows="4" placeholder="Document pulses, capillary refill, sensation, and motor status" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{{ request.form.get('neurovascular_status') or (case.neurovascular_status if case else '') }}</textarea>
+            </div>
+        </div>
+    </section>
+
+    <section class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+        <div class="mb-6">
+            <h2 class="text-xl font-extrabold text-slate-950">Pain and range of motion</h2>
+            <p class="mt-1 text-sm text-slate-500">Use degrees for range-of-motion measurements and a 0–10 pain scale.</p>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+            <div>
+                <label for="pain_score" class="mb-2 block text-sm font-bold text-slate-700">Pain score</label>
+                <input id="pain_score" name="pain_score" type="number" min="0" max="10" value="{{ request.form.get('pain_score') or (case.pain_score if case and case.pain_score is not none else '') }}" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="flexion_degrees" class="mb-2 block text-sm font-bold text-slate-700">Flexion °</label>
+                <input id="flexion_degrees" name="flexion_degrees" type="number" step="0.1" min="-30" max="360" value="{{ request.form.get('flexion_degrees') or (case.flexion_degrees if case and case.flexion_degrees is not none else '') }}" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="extension_degrees" class="mb-2 block text-sm font-bold text-slate-700">Extension °</label>
+                <input id="extension_degrees" name="extension_degrees" type="number" step="0.1" min="-30" max="360" value="{{ request.form.get('extension_degrees') or (case.extension_degrees if case and case.extension_degrees is not none else '') }}" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="abduction_degrees" class="mb-2 block text-sm font-bold text-slate-700">Abduction °</label>
+                <input id="abduction_degrees" name="abduction_degrees" type="number" step="0.1" min="-30" max="360" value="{{ request.form.get('abduction_degrees') or (case.abduction_degrees if case and case.abduction_degrees is not none else '') }}" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="rotation_degrees" class="mb-2 block text-sm font-bold text-slate-700">Rotation °</label>
+                <input id="rotation_degrees" name="rotation_degrees" type="number" step="0.1" min="-30" max="360" value="{{ request.form.get('rotation_degrees') or (case.rotation_degrees if case and case.rotation_degrees is not none else '') }}" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+        </div>
+    </section>
+
+    <section class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+        <div class="mb-6">
+            <h2 class="text-xl font-extrabold text-slate-950">Treatment and follow-up</h2>
+            <p class="mt-1 text-sm text-slate-500">Record the selected management pathway and planned review.</p>
+        </div>
+        <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div>
+                <label for="treatment_type" class="mb-2 block text-sm font-bold text-slate-700">Treatment type *</label>
+                {% set selected_treatment = request.form.get('treatment_type') or (case.treatment_type if case else '') %}
+                <select id="treatment_type" name="treatment_type" required class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+                    <option value="">Select treatment</option>
+                    {% for treatment in treatment_types %}
+                        <option value="{{ treatment }}" {% if selected_treatment == treatment %}selected{% endif %}>{{ treatment|replace('_', ' ')|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="follow_up_date" class="mb-2 block text-sm font-bold text-slate-700">Follow-up date</label>
+                <input id="follow_up_date" name="follow_up_date" type="date" value="{{ request.form.get('follow_up_date') or (case.follow_up_date.isoformat() if case and case.follow_up_date else '') }}" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div class="md:col-span-2 flex items-end">
+                {% set surgery_checked = request.form.get('surgery_required') == '1' or (case and case.surgery_required) %}
+                <label class="flex w-full items-center gap-3 rounded-2xl border border-slate-300 px-4 py-3">
+                    <input type="checkbox" name="surgery_required" value="1" {% if surgery_checked %}checked{% endif %} class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span>
+                        <span class="block text-sm font-bold text-slate-800">Surgery required</span>
+                        <span class="block text-xs text-slate-500">Mark when operative management is planned or completed.</span>
+                    </span>
+                </label>
+            </div>
+            <div class="md:col-span-2 xl:col-span-4">
+                <label for="treatment_plan" class="mb-2 block text-sm font-bold text-slate-700">Treatment plan *</label>
+                <textarea id="treatment_plan" name="treatment_plan" required rows="5" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{{ request.form.get('treatment_plan') or (case.treatment_plan if case else '') }}</textarea>
+            </div>
+            <div class="md:col-span-2 xl:col-span-4">
+                <label for="notes" class="mb-2 block text-sm font-bold text-slate-700">Additional notes</label>
+                <textarea id="notes" name="notes" rows="4" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{{ request.form.get('notes') or (case.notes if case else '') }}</textarea>
+            </div>
+        </div>
+    </section>
+
+    <div class="flex justify-end">
+        <button class="rounded-2xl bg-slate-950 px-7 py-3 text-sm font-extrabold text-white shadow-lg hover:bg-indigo-700">
+            {% if case %}Save orthopedic case{% else %}Create orthopedic case{% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}

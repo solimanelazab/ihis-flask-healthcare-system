@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200">{{ case.case_number }}</span>
+                <span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ring-1 {% if case.status == 'closed' %}bg-slate-100 text-slate-700 ring-slate-200{% elif case.status in ['active', 'treatment_planned'] %}bg-emerald-50 text-emerald-700 ring-emerald-200{% else %}bg-amber-50 text-amber-700 ring-amber-200{% endif %}">
+                    {{ case.status|replace('_', ' ')|title }}
+                </span>
+            </div>
+            <h1 class="mt-3 text-3xl font-black tracking-tight text-slate-950">{{ case.patient.full_name }}</h1>
+            <p class="mt-2 text-sm text-slate-500">MRN {{ case.patient.medical_record_number }} · {{ case.affected_region }} · {{ case.laterality|replace('_', ' ')|title }}</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ url_for('orthopedics.index') }}" class="rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Back to registry</a>
+            <a href="{{ url_for('orthopedics.edit_case', case_id=case.id) }}" class="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">Edit case</a>
+        </div>
+    </div>
+
+    <section class="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Injury</p>
+            <p class="mt-3 text-lg font-extrabold text-slate-950">{{ case.injury_type }}</p>
+            <p class="mt-1 text-sm text-slate-500">{{ case.fracture_classification or 'No classification recorded' }}</p>
+        </div>
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Pain score</p>
+            <p class="mt-3 text-3xl font-black text-rose-600">{{ case.pain_score if case.pain_score is not none else '—' }}</p>
+            <p class="mt-1 text-sm text-slate-500">0–10 clinical scale</p>
+        </div>
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Treatment</p>
+            <p class="mt-3 text-lg font-extrabold text-slate-950">{{ case.treatment_type|replace('_', ' ')|title }}</p>
+            <p class="mt-1 text-sm text-slate-500">{% if case.surgery_required %}Surgery required{% else %}Non-operative / no surgery marked{% endif %}</p>
+        </div>
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Follow-up</p>
+            <p class="mt-3 text-lg font-extrabold text-slate-950">{{ case.follow_up_date.strftime('%d %b %Y') if case.follow_up_date else 'Not scheduled' }}</p>
+            <p class="mt-1 text-sm text-slate-500">Encounter {{ case.encounter_date.strftime('%d %b %Y') }}</p>
+        </div>
+    </section>
+
+    <section class="grid gap-8 xl:grid-cols-[1.4fr_0.8fr]">
+        <div class="space-y-8">
+            <div class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+                <h2 class="text-xl font-extrabold text-slate-950">Clinical assessment</h2>
+                <dl class="mt-6 grid gap-6 md:grid-cols-2">
+                    <div>
+                        <dt class="text-xs font-bold uppercase tracking-wider text-slate-500">Chief complaint</dt>
+                        <dd class="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{{ case.chief_complaint or 'Not documented.' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-bold uppercase tracking-wider text-slate-500">Mechanism of injury</dt>
+                        <dd class="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{{ case.mechanism_of_injury or 'Not documented.' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-bold uppercase tracking-wider text-slate-500">Clinical findings</dt>
+                        <dd class="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{{ case.clinical_findings or 'Not documented.' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-bold uppercase tracking-wider text-slate-500">Neurovascular status</dt>
+                        <dd class="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{{ case.neurovascular_status or 'Not documented.' }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+                <h2 class="text-xl font-extrabold text-slate-950">Treatment plan</h2>
+                <p class="mt-5 whitespace-pre-line text-sm leading-7 text-slate-700">{{ case.treatment_plan }}</p>
+                {% if case.notes %}
+                    <div class="mt-6 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Additional notes</p>
+                        <p class="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{{ case.notes }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="space-y-8">
+            <div class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+                <h2 class="text-xl font-extrabold text-slate-950">Range of motion</h2>
+                <div class="mt-6 grid grid-cols-2 gap-4">
+                    {% for label, value in [('Flexion', case.flexion_degrees), ('Extension', case.extension_degrees), ('Abduction', case.abduction_degrees), ('Rotation', case.rotation_degrees)] %}
+                        <div class="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ label }}</p>
+                            <p class="mt-2 text-2xl font-black text-slate-950">{{ value if value is not none else '—' }}{% if value is not none %}°{% endif %}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+                <h2 class="text-xl font-extrabold text-slate-950">Case status</h2>
+                <form method="post" action="{{ url_for('orthopedics.update_status', case_id=case.id) }}" class="mt-5 space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="status" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+                        {% for status in case_statuses %}
+                            <option value="{{ status }}" {% if case.status == status %}selected{% endif %}>{{ status|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="w-full rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800">Update status</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="rounded-3xl bg-white p-7 shadow-soft ring-1 ring-slate-200">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-950">Orthopedic radiographs</h2>
+                <p class="mt-1 text-sm text-slate-500">Files are delivered through authenticated routes rather than public static URLs.</p>
+            </div>
+        </div>
+
+        <form method="post" action="{{ url_for('orthopedics.upload_radiograph', case_id=case.id) }}" enctype="multipart/form-data" class="mt-6 grid gap-4 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200 md:grid-cols-[1fr_220px_180px_auto]">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label for="radiograph" class="mb-2 block text-sm font-bold text-slate-700">Radiograph image *</label>
+                <input id="radiograph" name="radiograph" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" required class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-slate-950 file:px-4 file:py-2 file:text-xs file:font-bold file:text-white">
+            </div>
+            <div>
+                <label for="anatomical_region" class="mb-2 block text-sm font-bold text-slate-700">Region</label>
+                <input id="anatomical_region" name="anatomical_region" value="{{ case.affected_region }}" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div>
+                <label for="view_position" class="mb-2 block text-sm font-bold text-slate-700">View</label>
+                <input id="view_position" name="view_position" placeholder="AP, lateral..." class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <div class="flex items-end">
+                <button class="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">Upload</button>
+            </div>
+        </form>
+
+        {% if case.radiographs %}
+            <div class="mt-8 space-y-8">
+                {% for radiograph in case.radiographs|sort(attribute='created_at', reverse=true) %}
+                    <article class="overflow-hidden rounded-3xl border border-slate-200">
+                        <div class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+                            <div>
+                                <p class="font-extrabold text-slate-950">{{ radiograph.original_filename }}</p>
+                                <p class="mt-1 text-xs text-slate-500">{{ radiograph.anatomical_region or case.affected_region }}{% if radiograph.view_position %} · {{ radiograph.view_position }}{% endif %} · {{ (radiograph.size_bytes / 1024)|round(1) }} KB</p>
+                            </div>
+                            <span class="inline-flex w-fit rounded-full px-3 py-1 text-xs font-bold ring-1 {% if radiograph.ai_status in ['completed', 'no_detection'] %}bg-emerald-50 text-emerald-700 ring-emerald-200{% elif radiograph.ai_status == 'error' %}bg-rose-50 text-rose-700 ring-rose-200{% elif radiograph.ai_status == 'unavailable' %}bg-amber-50 text-amber-700 ring-amber-200{% else %}bg-slate-100 text-slate-700 ring-slate-200{% endif %}">
+                                AI: {{ radiograph.ai_status|replace('_', ' ')|title }}
+                            </span>
+                        </div>
+
+                        <div class="grid gap-6 p-6 xl:grid-cols-2">
+                            <div>
+                                <p class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Original radiograph</p>
+                                <a href="{{ url_for('orthopedics.radiograph_file', radiograph_id=radiograph.id) }}" target="_blank" rel="noopener">
+                                    <img src="{{ url_for('orthopedics.radiograph_file', radiograph_id=radiograph.id) }}" alt="Orthopedic radiograph" class="h-80 w-full rounded-2xl bg-slate-950 object-contain">
+                                </a>
+                            </div>
+                            <div>
+                                <p class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">AI annotated image</p>
+                                {% if radiograph.annotated_storage_subpath %}
+                                    <a href="{{ url_for('orthopedics.radiograph_file', radiograph_id=radiograph.id, variant='annotated') }}" target="_blank" rel="noopener">
+                                        <img src="{{ url_for('orthopedics.radiograph_file', radiograph_id=radiograph.id, variant='annotated') }}" alt="AI annotated radiograph" class="h-80 w-full rounded-2xl bg-slate-950 object-contain">
+                                    </a>
+                                {% else %}
+                                    <div class="flex h-80 items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 text-center">
+                                        <div class="max-w-xs px-6">
+                                            <p class="text-3xl">✨</p>
+                                            <p class="mt-3 font-bold text-slate-800">No AI annotation yet</p>
+                                            <p class="mt-1 text-sm leading-6 text-slate-500">Install the configured YOLO model and run analysis. AI output must be reviewed by a clinician.</p>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="grid gap-6 border-t border-slate-200 p-6 xl:grid-cols-2">
+                            <div>
+                                <div class="rounded-2xl bg-indigo-50 p-5 ring-1 ring-indigo-200">
+                                    <div class="flex items-center justify-between gap-4">
+                                        <p class="font-extrabold text-indigo-950">AI decision-support result</p>
+                                        {% if radiograph.ai_confidence is not none %}
+                                            <span class="rounded-full bg-white px-3 py-1 text-xs font-black text-indigo-700 ring-1 ring-indigo-200">{{ (radiograph.ai_confidence * 100)|round(1) }}%</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="mt-3 text-sm leading-7 text-indigo-900">{{ radiograph.ai_summary or 'AI analysis has not been run.' }}</p>
+                                    <p class="mt-3 text-xs font-semibold text-indigo-700">Advisory only — not a confirmed diagnosis.</p>
+                                </div>
+                                <form method="post" action="{{ url_for('orthopedics.analyze_radiograph', radiograph_id=radiograph.id) }}" class="mt-4">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">✨ Run fracture AI analysis</button>
+                                </form>
+                            </div>
+
+                            <div>
+                                <form method="post" action="{{ url_for('orthopedics.review_radiograph', radiograph_id=radiograph.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <label for="clinician_impression_{{ radiograph.id }}" class="mb-2 block text-sm font-bold text-slate-700">Clinician impression *</label>
+                                    <textarea id="clinician_impression_{{ radiograph.id }}" name="clinician_impression" rows="5" required placeholder="Document the clinician's independent radiographic interpretation..." class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{{ radiograph.clinician_impression or '' }}</textarea>
+                                    <div class="mt-3 flex items-center justify-between gap-4">
+                                        <p class="text-xs text-slate-500">
+                                            {% if radiograph.reviewed_at %}
+                                                Reviewed {{ radiograph.reviewed_at.strftime('%d %b %Y %H:%M') }} by {{ radiograph.reviewed_by.full_name if radiograph.reviewed_by else 'clinician' }}
+                                            {% else %}
+                                                Not yet clinically reviewed
+                                            {% endif %}
+                                        </p>
+                                        <button class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800">Save review</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="mt-8 rounded-2xl border-2 border-dashed border-slate-300 px-6 py-12 text-center">
+                <p class="text-3xl">🩻</p>
+                <p class="mt-3 font-extrabold text-slate-900">No radiographs uploaded</p>
+                <p class="mt-1 text-sm text-slate-500">Upload the first orthopedic image using the form above.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

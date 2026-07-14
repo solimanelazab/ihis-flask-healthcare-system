@@ -8,10 +8,12 @@ app = create_app()
 @app.cli.command("init-db")
 def init_db():
     """
-    Initialize the database tables and seed reference data.
-    Usage:
+    Create missing database tables and insert reference data.
+
+    Run with:
         flask --app app.py init-db
     """
+
     with app.app_context():
         db.create_all()
         seed_reference_data()

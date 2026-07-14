@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-8">
+    <section class="overflow-hidden rounded-3xl bg-slate-950 text-white shadow-soft">
+        <div class="grid gap-8 px-8 py-9 lg:grid-cols-[1.5fr_1fr] lg:items-center">
+            <div>
+                <span class="inline-flex rounded-full bg-cyan-400/10 px-3 py-1 text-xs font-bold text-cyan-200 ring-1 ring-cyan-300/20">
+                    Musculoskeletal clinical workspace
+                </span>
+                <h1 class="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+                    Orthopedic & Trauma Care
+                </h1>
+                <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-300">
+                    Manage injuries, fracture classifications, range-of-motion measurements,
+                    treatment plans, follow-up, radiographs, and clinician-reviewed AI support.
+                </p>
+            </div>
+            <div class="flex lg:justify-end">
+                <a
+                    href="{{ url_for('orthopedics.new_case') }}"
+                    class="inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-cyan-50"
+                >
+                    + New orthopedic case
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-sm font-semibold text-slate-500">Total cases</p>
+            <p class="mt-3 text-3xl font-black text-slate-950">{{ stats.total_cases }}</p>
+        </div>
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-sm font-semibold text-slate-500">Active care</p>
+            <p class="mt-3 text-3xl font-black text-blue-700">{{ stats.active_count }}</p>
+        </div>
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-sm font-semibold text-slate-500">Follow-up</p>
+            <p class="mt-3 text-3xl font-black text-amber-600">{{ stats.follow_up_count }}</p>
+        </div>
+        <div class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+            <p class="text-sm font-semibold text-slate-500">Radiographs</p>
+            <p class="mt-3 text-3xl font-black text-indigo-700">{{ stats.radiograph_count }}</p>
+        </div>
+    </section>
+
+    <section class="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-slate-200">
+        <form method="get" class="grid gap-4 lg:grid-cols-[1fr_220px_220px_auto]">
+            <div>
+                <label for="q" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Search
+                </label>
+                <input
+                    id="q"
+                    name="q"
+                    value="{{ search_term }}"
+                    placeholder="Case number, patient name, MRN, or region"
+                    class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                >
+            </div>
+            <div>
+                <label for="status" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Status
+                </label>
+                <select
+                    id="status"
+                    name="status"
+                    class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                >
+                    <option value="">All statuses</option>
+                    {% for status in case_statuses %}
+                        <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>
+                            {{ status|replace('_', ' ')|title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="region" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Region
+                </label>
+                <select
+                    id="region"
+                    name="region"
+                    class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                >
+                    <option value="">All regions</option>
+                    {% for region in regions %}
+                        <option value="{{ region }}" {% if selected_region == region %}selected{% endif %}>
+                            {{ region }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-end gap-2">
+                <button class="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800">
+                    Filter
+                </button>
+                <a
+                    href="{{ url_for('orthopedics.index') }}"
+                    class="rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                >
+                    Reset
+                </a>
+            </div>
+        </form>
+    </section>
+
+    <section class="overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-slate-200">
+        <div class="border-b border-slate-200 px-6 py-5">
+            <h2 class="text-lg font-extrabold text-slate-950">Orthopedic case registry</h2>
+            <p class="mt-1 text-sm text-slate-500">
+                {{ pagination.total }} matching case{% if pagination.total != 1 %}s{% endif %}
+            </p>
+        </div>
+
+        {% if cases %}
+            <div class="overflow-x-auto clinical-scroll">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                        <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                            <th class="px-6 py-4">Case</th>
+                            <th class="px-6 py-4">Patient</th>
+                            <th class="px-6 py-4">Injury</th>
+                            <th class="px-6 py-4">Treatment</th>
+                            <th class="px-6 py-4">Status</th>
+                            <th class="px-6 py-4">Date</th>
+                            <th class="px-6 py-4 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for case in cases %}
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-6 py-5">
+                                    <p class="font-extrabold text-slate-950">{{ case.case_number }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">{{ case.radiographs|length }} radiograph(s)</p>
+                                </td>
+                                <td class="px-6 py-5">
+                                    <p class="font-semibold text-slate-900">{{ case.patient.full_name }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">MRN {{ case.patient.medical_record_number }}</p>
+                                </td>
+                                <td class="px-6 py-5">
+                                    <p class="font-semibold text-slate-900">{{ case.affected_region }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        {{ case.laterality|replace('_', ' ')|title }} · {{ case.injury_type }}
+                                    </p>
+                                </td>
+                                <td class="px-6 py-5 text-sm text-slate-700">
+                                    {{ case.treatment_type|replace('_', ' ')|title }}
+                                </td>
+                                <td class="px-6 py-5">
+                                    <span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ring-1 {% if case.status == 'closed' %}bg-slate-100 text-slate-700 ring-slate-200{% elif case.status in ['active', 'treatment_planned'] %}bg-emerald-50 text-emerald-700 ring-emerald-200{% elif case.status == 'postoperative' %}bg-violet-50 text-violet-700 ring-violet-200{% else %}bg-amber-50 text-amber-700 ring-amber-200{% endif %}">
+                                        {{ case.status|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-5 text-sm text-slate-600">
+                                    {{ case.encounter_date.strftime('%d %b %Y') }}
+                                </td>
+                                <td class="px-6 py-5 text-right">
+                                    <a
+                                        href="{{ url_for('orthopedics.case_detail', case_id=case.id) }}"
+                                        class="inline-flex rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                                    >
+                                        Open case
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="px-6 py-16 text-center">
+                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-3xl">🦴</div>
+                <h3 class="mt-4 text-lg font-extrabold text-slate-950">No orthopedic cases found</h3>
+                <p class="mt-2 text-sm text-slate-500">Create the first case or change the current filters.</p>
+            </div>
+        {% endif %}
+
+        {% if pagination.pages > 1 %}
+            <div class="flex items-center justify-between border-t border-slate-200 px-6 py-4">
+                <p class="text-sm text-slate-500">Page {{ pagination.page }} of {{ pagination.pages }}</p>
+                <div class="flex gap-2">
+                    {% if pagination.has_prev %}
+                        <a
+                            href="{{ url_for('orthopedics.index', page=pagination.prev_num, q=search_term, status=selected_status, region=selected_region) }}"
+                            class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                            Previous
+                        </a>
+                    {% endif %}
+                    {% if pagination.has_next %}
+                        <a
+                            href="{{ url_for('orthopedics.index', page=pagination.next_num, q=search_term, status=selected_status, region=selected_region) }}"
+                            class="rounded-xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
+                        >
+                            Next
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
