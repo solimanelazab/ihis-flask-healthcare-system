@@ -337,6 +337,107 @@ def _validate_image(file_storage):
     return original_filename
 
 
+def _standalone_ai_directory():
+    upload_root = Path(current_app.config["ORTHOPEDIC_UPLOAD_FOLDER"])
+    return upload_root / "_standalone_ai" / f"user_{current_user.id}"
+
+
+def _prepare_standalone_ai_directory():
+    """Create a private workspace and remove the user's previous quick test."""
+    workspace = _standalone_ai_directory()
+    workspace.mkdir(parents=True, exist_ok=True)
+
+    for child in workspace.iterdir():
+        if child.is_file() or child.is_symlink():
+            child.unlink()
+
+    return workspace
+
+
+@orthopedics_bp.route("/fracture-ai", methods=["GET", "POST"])
+@orthopedic_staff_required
+def fracture_ai_workspace():
+    result = None
+    original_image_url = None
+    annotated_image_url = None
+    original_filename = None
+
+    if request.method == "POST":
+        uploaded_file = request.files.get("radiograph")
+
+        try:
+            original_filename = _validate_image(uploaded_file)
+            extension = Path(original_filename).suffix.lower()
+            workspace = _prepare_standalone_ai_directory()
+            stored_filename = f"original{extension}"
+            annotated_filename = "annotated.jpg"
+            source_path = workspace / stored_filename
+            annotated_path = workspace / annotated_filename
+
+            uploaded_file.save(source_path)
+            result = analyze_fracture_image(source_path, annotated_path)
+
+            original_image_url = url_for(
+                "orthopedics.fracture_ai_file",
+                filename=stored_filename,
+            )
+            if result.get("annotated_created"):
+                annotated_image_url = url_for(
+                    "orthopedics.fracture_ai_file",
+                    filename=annotated_filename,
+                )
+
+            category = "success"
+            if result["status"] in {"unavailable", "error"}:
+                category = (
+                    "warning"
+                    if result["status"] == "unavailable"
+                    else "danger"
+                )
+            flash(result["summary"], category)
+        except ValueError as exc:
+            flash(str(exc), "danger")
+        except OSError:
+            current_app.logger.exception(
+                "Unable to save standalone orthopedic radiograph"
+            )
+            flash("The radiograph could not be saved for analysis.", "danger")
+
+    return render_template(
+        "orthopedics/fracture_ai.html",
+        page_title="Fracture AI Workspace",
+        header_title="Fracture AI Workspace",
+        result=result,
+        original_image_url=original_image_url,
+        annotated_image_url=annotated_image_url,
+        original_filename=original_filename,
+    )
+
+
+@orthopedics_bp.get("/fracture-ai/file/<filename>")
+@orthopedic_staff_required
+def fracture_ai_file(filename):
+    allowed_filenames = {
+        "original.jpg",
+        "original.jpeg",
+        "original.png",
+        "annotated.jpg",
+    }
+    if filename not in allowed_filenames:
+        abort(404)
+
+    workspace = _standalone_ai_directory()
+    response = send_from_directory(
+        workspace,
+        filename,
+        as_attachment=False,
+        conditional=True,
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @orthopedics_bp.route("/")
 @orthopedic_staff_required
 def index():
