@@ -116,9 +116,12 @@
                         <div class="h-11 w-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-900/40">
                             <span class="text-xl font-black">i</span>
                         </div>
+
                         <div>
                             <h1 class="text-xl font-extrabold tracking-tight">iHIS</h1>
-                            <p class="text-xs text-slate-400">Integrated Health System</p>
+                            <p class="text-xs text-slate-400">
+                                Integrated Health System
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -200,6 +203,7 @@
                 <div class="px-5 py-5 border-t border-slate-800">
                     <div class="rounded-2xl bg-slate-900 p-4 ring-1 ring-slate-800">
                         <p class="text-xs text-slate-400">Signed in as</p>
+
                         <p class="text-sm font-semibold truncate mt-1">
                             {% if current_user.is_authenticated %}
                                 {{ current_user.full_name }}
@@ -207,11 +211,13 @@
                                 Guest User
                             {% endif %}
                         </p>
+
                         <p class="mt-2">
                             <span class="inline-flex rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-400/20">
                                 Online
                             </span>
                         </p>
+
                         {% if current_user.is_authenticated %}
                             <a
                                 href="{{ url_for('auth.logout') }}"
@@ -225,11 +231,14 @@
             </div>
         </aside>
 
-        <main class="ml-72 flex-1 min-h-screen">
+        <main class="ml-72 flex min-h-screen flex-1 flex-col">
             <header class="sticky top-0 z-30 bg-slate-100/85 backdrop-blur-xl border-b border-slate-200">
                 <div class="px-8 py-5 flex items-center justify-between">
                     <div>
-                        <p class="text-sm text-slate-500 font-medium">Unified clinical workspace</p>
+                        <p class="text-sm text-slate-500 font-medium">
+                            Unified clinical workspace
+                        </p>
+
                         <h2 class="text-2xl font-extrabold tracking-tight text-slate-950">
                             {{ header_title or "Dashboard" }}
                         </h2>
@@ -239,9 +248,11 @@
                         <span class="hidden md:inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
                             System Online
                         </span>
+
                         <span class="hidden md:inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200">
                             Clinical Workspace
                         </span>
+
                         {% if current_user.is_authenticated and current_user.role %}
                             <span class="hidden lg:inline-flex items-center rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
                                 {{ current_user.role.label }}
@@ -251,7 +262,7 @@
                 </div>
             </header>
 
-            <div class="px-8 py-8 clinical-scroll">
+            <div class="flex-1 px-8 py-8 clinical-scroll">
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
                         <div class="space-y-3 mb-6">
@@ -266,6 +277,76 @@
 
                 {% block content %}{% endblock %}
             </div>
+
+            <footer class="border-t border-slate-200 bg-white">
+                <div class="px-8 py-8">
+                    <div class="rounded-3xl border border-amber-200 bg-amber-50/70 p-6">
+                        <div class="flex items-start gap-4">
+                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-xl ring-1 ring-amber-200">
+                                ⚠
+                            </div>
+
+                            <div>
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <h3 class="text-base font-extrabold text-amber-950">
+                                        AI Clinical Decision Support Notice
+                                    </h3>
+
+                                    <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200">
+                                        Research Prototype
+                                    </span>
+                                </div>
+
+                                <p class="mt-3 max-w-5xl text-sm leading-6 text-amber-900">
+                                    AI-generated findings and recommendations within iHIS are
+                                    intended for research and clinical decision-support purposes
+                                    only. They must be reviewed together with the complete patient
+                                    record, clinical examination, laboratory findings, radiographic
+                                    images, and other relevant medical information by a qualified
+                                    healthcare professional.
+                                </p>
+
+                                <p class="mt-2 max-w-5xl text-sm font-semibold leading-6 text-amber-950">
+                                    The system is not a standalone diagnostic device and does not
+                                    replace professional clinical judgment, diagnosis, treatment
+                                    planning, or specialist review.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex flex-col gap-5 border-t border-slate-200 pt-6 lg:flex-row lg:items-end lg:justify-between">
+                        <div>
+                            <p class="text-sm font-extrabold text-slate-900">
+                                Developed by Soliman Elazab
+                            </p>
+
+                            <p class="mt-1 text-sm text-slate-600">
+                                Master of AI in Healthcare · Military Technical College
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-500">
+                                Integrated Health Information System · Research
+                                Decision-Support Prototype
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200">
+                                iHIS v1.0
+                            </span>
+
+                            <span class="inline-flex rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700 ring-1 ring-cyan-200">
+                                AI-Ready Platform
+                            </span>
+
+                            <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 ring-1 ring-slate-200">
+                                © 2026 Soliman Elazab
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </footer>
         </main>
     </div>
 
