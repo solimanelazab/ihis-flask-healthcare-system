@@ -7,7 +7,6 @@ from flask_login import login_required
 from werkzeug.utils import secure_filename
 
 from app import db
-from app.ai.dental_segmentation import run_real_tooth_segmentation
 from app.models import DentalImaging, Patient
 
 
@@ -92,6 +91,8 @@ def upload_xray():
     file.save(saved_path)
 
     relative_image_path = f"uploads/xrays/{filename}"
+
+    from app.ai.dental_segmentation import run_real_tooth_segmentation
 
     segmentation_results = run_real_tooth_segmentation(saved_path)
 
