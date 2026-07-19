@@ -1,453 +1,232 @@
 {% extends "base.html" %}
 
-{% set page_title = "iHIS | Dental AI Imaging" %}
-{% set header_title = "Dental Tooth Segmentation & X-Ray Analysis" %}
+{% set page_title = "iHIS | Dental AI Segmentation" %}
+{% set header_title = "Dental AI Segmentation" %}
 
 {% block content %}
 
-<section class="rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 text-white shadow-soft mb-8 overflow-hidden">
-    <div class="px-8 py-8 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
+<section class="mb-8 overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 text-white shadow-soft">
+    <div class="flex flex-col gap-6 px-8 py-8 xl:flex-row xl:items-center xl:justify-between">
         <div>
-            <div class="flex flex-wrap items-center gap-3 mb-3">
+            <div class="mb-3 flex flex-wrap items-center gap-3">
                 <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-white/20">
-                    Dental AI Module
+                    AI Model 2
                 </span>
-
                 <span class="rounded-full bg-cyan-400/15 px-3 py-1 text-xs font-bold text-cyan-200 ring-1 ring-cyan-300/20">
-                    X-Ray Segmentation
+                    U-Net Tooth Segmentation
                 </span>
-
-                <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/20">
-                    Mock AI Pipeline Ready
-                </span>
+                {% if model_status.available %}
+                    <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/20">
+                        Model file detected
+                    </span>
+                {% else %}
+                    <span class="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200 ring-1 ring-amber-300/20">
+                        Model file missing
+                    </span>
+                {% endif %}
             </div>
 
             <h1 class="text-4xl font-black tracking-tight">
-                Dental Tooth Segmentation & X-Ray Analysis
+                Dental Tooth Segmentation
             </h1>
-
-            <p class="mt-2 text-slate-300 max-w-4xl">
-                Upload panoramic or periapical dental X-rays, process them through a simulated AI segmentation pipeline,
-                and visualize detected teeth on an interactive odontogram.
+            <p class="mt-3 max-w-4xl text-slate-300">
+                Upload a panoramic or periapical radiograph to generate a binary tooth mask,
+                green segmentation overlay, contour view, and probability heatmap.
             </p>
         </div>
 
-        <div class="rounded-3xl bg-white/10 px-5 py-4 ring-1 ring-white/10 min-w-[260px]">
-            <p class="text-xs text-slate-300 font-bold">
-                Clinical Safety
-            </p>
-
+        <div class="min-w-[290px] rounded-3xl bg-white/10 px-5 py-4 ring-1 ring-white/10">
+            <p class="text-xs font-bold uppercase tracking-wide text-slate-300">Clinical safety</p>
             <p class="mt-1 text-sm font-bold text-white">
-                AI output requires dentist review
+                Research decision support only
+            </p>
+            <p class="mt-2 text-xs leading-5 text-slate-300">
+                A qualified dentist must review the original radiograph and every AI output.
             </p>
         </div>
     </div>
 </section>
 
-<section class="grid grid-cols-1 xl:grid-cols-4 gap-5 mb-8">
-    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
-        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
-            Imaging Records
-        </p>
-
-        <p class="mt-4 text-4xl font-black text-slate-950">
-            {{ imaging_records|length }}
-        </p>
-
-        <p class="mt-1 text-sm text-slate-500">
-            Recent X-ray analyses
-        </p>
+<section class="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+    <div class="glass-card rounded-3xl border border-white p-6 shadow-soft">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">Model</p>
+        <p class="mt-3 truncate text-xl font-black text-slate-950">{{ model_status.model_name }}</p>
+        <p class="mt-1 text-sm text-slate-500">Keras or ONNX inference supported</p>
     </div>
-
-    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
-        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
-            Pipeline Status
-        </p>
-
-        <p class="mt-4 text-4xl font-black text-slate-950">
-            Ready
-        </p>
-
-        <p class="mt-1 text-sm text-slate-500">
-            Upload and analyze
-        </p>
+    <div class="glass-card rounded-3xl border border-white p-6 shadow-soft">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">Recent analyses</p>
+        <p class="mt-3 text-3xl font-black text-slate-950">{{ imaging_records|length }}</p>
+        <p class="mt-1 text-sm text-slate-500">Latest stored imaging records</p>
     </div>
-
-    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
-        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
-            Tooth Map
-        </p>
-
-        <p class="mt-4 text-4xl font-black text-slate-950">
-            FDI
-        </p>
-
-        <p class="mt-1 text-sm text-slate-500">
-            32 permanent teeth
-        </p>
-    </div>
-
-    <div class="glass-card rounded-3xl p-6 shadow-soft border border-white">
-        <p class="text-xs font-black uppercase tracking-wide text-slate-500">
-            Future Model
-        </p>
-
-        <p class="mt-4 text-4xl font-black text-slate-950">
-            U-Net
-        </p>
-
-        <p class="mt-1 text-sm text-slate-500">
-            Replace mock function later
-        </p>
+    <div class="glass-card rounded-3xl border border-white p-6 shadow-soft">
+        <p class="text-xs font-black uppercase tracking-wide text-slate-500">Outputs</p>
+        <p class="mt-3 text-3xl font-black text-slate-950">5</p>
+        <p class="mt-1 text-sm text-slate-500">Original, mask, overlay, contours, heatmap</p>
     </div>
 </section>
 
-<section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+{% if not model_status.available %}
+<section class="mb-6 rounded-3xl border border-amber-200 bg-amber-50 px-6 py-5 text-amber-900">
+    <p class="font-black">Dental model configuration required</p>
+    <p class="mt-1 text-sm leading-6">
+        Place <code class="rounded bg-amber-100 px-1.5 py-0.5 font-bold">{{ model_status.model_name }}</code>
+        inside the project <code class="rounded bg-amber-100 px-1.5 py-0.5 font-bold">models</code> folder,
+        or set <code class="rounded bg-amber-100 px-1.5 py-0.5 font-bold">DENTAL_MODEL_PATH</code> to its location.
+    </p>
+</section>
+{% endif %}
 
-    <!-- Left Card: Upload and Viewer -->
-    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
-        <div class="px-6 py-5 border-b border-slate-100">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <h3 class="text-xl font-black text-slate-950">
-                        X-Ray Upload & Viewer
-                    </h3>
+<section class="grid grid-cols-1 gap-6 xl:grid-cols-[390px_minmax(0,1fr)]">
+    <div class="h-fit overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
+        <div class="border-b border-slate-100 px-6 py-5">
+            <h2 class="text-xl font-black text-slate-950">Upload radiograph</h2>
+            <p class="mt-1 text-sm text-slate-500">PNG or JPEG, maximum {{ maximum_upload_mb }} MB</p>
+        </div>
 
-                    <p class="text-sm text-slate-500">
-                        Upload JPG or PNG dental X-ray images for simulated segmentation.
-                    </p>
-                </div>
+        <form id="dentalUploadForm" class="p-6" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                <span class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-black text-cyan-700 ring-1 ring-cyan-100">
-                    JPEG / PNG
+            <label for="patientSelector" class="mb-2 block text-sm font-black text-slate-700">
+                Patient record <span class="font-semibold text-slate-400">(optional)</span>
+            </label>
+            <select
+                id="patientSelector"
+                name="patient_id"
+                class="mb-5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-cyan-300 focus:bg-white focus:ring-4 focus:ring-cyan-100"
+            >
+                <option value="">Standalone AI analysis</option>
+                {% for patient in patients %}
+                    <option value="{{ patient.id }}">
+                        {{ patient.medical_record_number }} — {{ patient.full_name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label
+                id="dropZone"
+                for="xrayImageInput"
+                class="flex min-h-[235px] cursor-pointer flex-col items-center justify-center rounded-[2rem] border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-7 text-center transition hover:border-cyan-400 hover:bg-cyan-50/50"
+            >
+                <span class="mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-slate-100 bg-white text-3xl shadow-soft">🦷</span>
+                <span class="text-lg font-black text-slate-950">Choose dental X-ray</span>
+                <span class="mt-2 text-sm text-slate-500">Click here or drop the image</span>
+                <span id="selectedFileName" class="mt-4 max-w-full truncate rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600 ring-1 ring-slate-200">
+                    No file selected
                 </span>
+                <input
+                    id="xrayImageInput"
+                    name="xray_image"
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    class="hidden"
+                    required
+                >
+            </label>
+
+            <div id="localPreviewBox" class="mt-5 hidden overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 p-3">
+                <img id="localPreview" src="" alt="Selected dental radiograph" class="max-h-64 w-full rounded-2xl object-contain">
+            </div>
+
+            <button
+                id="analyzeButton"
+                type="submit"
+                class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-slate-900/20 transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+                <span id="buttonSpinner" class="hidden h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+                <span id="buttonText">Run Dental AI</span>
+            </button>
+
+            <div id="statusBox" class="mt-5 hidden rounded-2xl border px-4 py-3 text-sm font-bold" role="status"></div>
+        </form>
+    </div>
+
+    <div class="space-y-6">
+        <section id="emptyResults" class="flex min-h-[520px] items-center justify-center rounded-[2rem] border border-slate-200 bg-white p-8 text-center shadow-soft">
+            <div>
+                <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-[2rem] bg-cyan-50 text-4xl">🩻</div>
+                <h2 class="mt-5 text-2xl font-black text-slate-950">Segmentation results appear here</h2>
+                <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">
+                    Select a radiograph and run the model. iHIS will show the model's real pixel-level outputs without simulated diagnoses.
+                </p>
+            </div>
+        </section>
+
+        <div id="loadingResults" class="hidden min-h-[520px] items-center justify-center rounded-[2rem] border border-cyan-100 bg-cyan-50 p-8 text-center shadow-soft">
+            <div>
+                <div class="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-cyan-200 border-t-cyan-700"></div>
+                <h2 class="mt-5 text-xl font-black text-cyan-950">Segmenting the dental radiograph</h2>
+                <p class="mt-2 text-sm text-cyan-700">Loading the model, predicting the mask, and creating visualizations.</p>
             </div>
         </div>
 
-        <div class="p-6">
-            <form id="xrayUploadForm" enctype="multipart/form-data">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-                <label class="block text-sm font-black text-slate-700 mb-2">
-                    Patient
-                </label>
-
-                <select
-                    name="patient_id"
-                    id="patientSelector"
-                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-cyan-300 focus:bg-white focus:ring-4 focus:ring-cyan-100 mb-5"
-                >
-                    <option value="">No patient selected</option>
-
-                    {% for patient in patients %}
-                        <option value="{{ patient.id }}">
-                            {{ patient.medical_record_number }}
-                            {% if patient.full_name is defined and patient.full_name %}
-                                — {{ patient.full_name }}
-                            {% endif %}
-                        </option>
-                    {% endfor %}
-                </select>
-
-                <label
-                    for="xrayImageInput"
-                    id="dropZone"
-                    class="group cursor-pointer flex min-h-[220px] flex-col items-center justify-center rounded-[2rem] border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center transition hover:border-cyan-400 hover:bg-cyan-50/40"
-                >
-                    <div class="h-16 w-16 rounded-3xl bg-white shadow-soft border border-slate-100 flex items-center justify-center text-3xl mb-4">
-                        🩻
-                    </div>
-
-                    <p class="text-lg font-black text-slate-950">
-                        Drop dental X-ray here
-                    </p>
-
-                    <p class="mt-2 text-sm text-slate-500">
-                        or click to browse from your computer
-                    </p>
-
-                    <p class="mt-3 text-xs font-bold text-slate-400">
-                        Accepted formats: JPG, JPEG, PNG
-                    </p>
-
-                    <input
-                        id="xrayImageInput"
-                        name="xray_image"
-                        type="file"
-                        accept="image/png,image/jpeg,image/jpg"
-                        class="hidden"
-                        required
-                    >
-                </label>
-
-                <div id="selectedFileBox" class="hidden mt-4 rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3">
-                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Selected File
-                    </p>
-
-                    <p id="selectedFileName" class="mt-1 text-sm font-bold text-slate-800">
-                        -
-                    </p>
-                </div>
-
-                <div class="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <p class="text-sm text-slate-500">
-                        The uploaded image will be saved and analyzed automatically.
-                    </p>
-
-                    <button
-                        id="analyzeButton"
-                        type="submit"
-                        class="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-3 text-sm font-black text-white hover:bg-cyan-700 transition shadow-lg shadow-slate-900/20"
-                    >
-                        <span id="buttonSpinner" class="hidden h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
-                        <span id="buttonText">Analyze X-Ray</span>
-                    </button>
-                </div>
-            </form>
-
-            <div id="statusBox" class="hidden mt-5 rounded-2xl border px-5 py-4 text-sm font-bold"></div>
-
-            <div class="mt-6 rounded-[2rem] bg-slate-950 border border-slate-800 overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div id="resultsWorkspace" class="hidden space-y-6">
+            <section class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-soft">
+                <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div>
-                        <h4 class="text-white font-black">
-                            X-Ray Viewer
-                        </h4>
-
-                        <p class="text-xs text-slate-400">
-                            Uploaded film preview
-                        </p>
+                        <p class="text-xs font-black uppercase tracking-wide text-cyan-700">Analysis completed</p>
+                        <h2 class="mt-1 text-2xl font-black text-slate-950">Dental segmentation outputs</h2>
+                        <p id="runtimeDetails" class="mt-1 text-sm text-slate-500"></p>
                     </div>
-
-                    <span id="viewerBadge" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-black text-slate-300">
-                        Waiting for image
+                    <span class="rounded-full bg-emerald-50 px-4 py-2 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
+                        Dentist review required
                     </span>
                 </div>
 
-                <div id="imageViewer" class="min-h-[360px] flex items-center justify-center bg-black/95 p-5">
-                    <div id="emptyViewerState" class="text-center">
-                        <div class="mx-auto mb-4 h-16 w-16 rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center text-3xl">
-                            🦷
+                <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
+                        <p class="text-xs font-black uppercase text-slate-500">Mask area</p>
+                        <p id="metricArea" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                    </div>
+                    <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
+                        <p class="text-xs font-black uppercase text-slate-500">Mean probability</p>
+                        <p id="metricProbability" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                    </div>
+                    <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
+                        <p class="text-xs font-black uppercase text-slate-500">Regions</p>
+                        <p id="metricRegions" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                    </div>
+                    <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
+                        <p class="text-xs font-black uppercase text-slate-500">Threshold</p>
+                        <p id="metricThreshold" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                {% for key, title, description in [
+                    ('original', 'Original radiograph', 'Unmodified uploaded image'),
+                    ('mask', 'Binary tooth mask', 'White pixels are model-selected regions'),
+                    ('overlay', 'Green segmentation overlay', 'Mask blended over the original image'),
+                    ('contour_overlay', 'Contour boundaries', 'Smoothed mask boundaries in yellow')
+                ] %}
+                    <a id="link-{{ key }}" href="#" target="_blank" rel="noopener" class="group overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
+                        <div class="border-b border-slate-100 px-5 py-4">
+                            <h3 class="font-black text-slate-950 group-hover:text-cyan-700">{{ title }}</h3>
+                            <p class="mt-1 text-xs text-slate-500">{{ description }}</p>
                         </div>
+                        <div class="flex min-h-[280px] items-center justify-center bg-slate-950 p-4">
+                            <img id="image-{{ key }}" src="" alt="{{ title }}" class="max-h-[430px] w-full rounded-2xl object-contain">
+                        </div>
+                    </a>
+                {% endfor %}
+            </section>
 
-                        <p class="text-sm font-bold text-slate-400">
-                            No X-ray uploaded yet
-                        </p>
-                    </div>
-
-                    <img
-                        id="xrayPreviewImage"
-                        src=""
-                        alt="Dental X-Ray Preview"
-                        class="hidden max-h-[460px] max-w-full rounded-2xl border border-slate-800 object-contain shadow-2xl"
-                    >
+            <section class="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
+                <div class="border-b border-slate-100 px-5 py-4">
+                    <h3 class="font-black text-slate-950">Probability heatmap</h3>
+                    <p class="mt-1 text-xs text-slate-500">Relative model probability across the radiograph; it is not a calibrated clinical confidence score.</p>
                 </div>
-            </div>
-        </div>
-    </div>
+                <a id="link-heatmap" href="#" target="_blank" rel="noopener" class="flex min-h-[340px] items-center justify-center bg-slate-950 p-4">
+                    <img id="image-heatmap" src="" alt="Dental segmentation probability heatmap" class="max-h-[560px] w-full rounded-2xl object-contain">
+                </a>
+            </section>
 
-    <!-- Right Card: Odontogram -->
-    <div class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden">
-        <div class="px-6 py-5 border-b border-slate-100">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <h3 class="text-xl font-black text-slate-950">
-                        Interactive Odontogram / Tooth Map
-                    </h3>
-
-                    <p class="text-sm text-slate-500">
-                        Detected teeth will highlight automatically after processing.
-                    </p>
-                </div>
-
-                <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700 ring-1 ring-indigo-100">
-                    FDI Chart
-                </span>
-            </div>
-        </div>
-
-        <div class="p-6">
-
-            <div id="analysisLoadingPanel" class="hidden mb-5 rounded-[2rem] bg-cyan-50 border border-cyan-100 p-5">
-                <div class="flex items-center gap-4">
-                    <div class="h-10 w-10 animate-spin rounded-full border-4 border-cyan-200 border-t-cyan-600"></div>
-
-                    <div>
-                        <p class="font-black text-cyan-900">
-                            AI is processing the X-ray...
-                        </p>
-
-                        <p class="text-sm text-cyan-700">
-                            Detecting teeth, conditions, confidence scores, and coordinates.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <div class="rounded-3xl bg-slate-50 border border-slate-100 p-4">
-                    <p class="text-xs font-black uppercase tracking-wide text-slate-500">
-                        Total Detected
-                    </p>
-
-                    <p id="totalDetectedCount" class="mt-2 text-3xl font-black text-slate-950">
-                        0
-                    </p>
-                </div>
-
-                <div class="rounded-3xl bg-emerald-50 border border-emerald-100 p-4">
-                    <p class="text-xs font-black uppercase tracking-wide text-emerald-700">
-                        Healthy
-                    </p>
-
-                    <p id="healthyCount" class="mt-2 text-3xl font-black text-emerald-800">
-                        0
-                    </p>
-                </div>
-
-                <div class="rounded-3xl bg-rose-50 border border-rose-100 p-4">
-                    <p class="text-xs font-black uppercase tracking-wide text-rose-700">
-                        Caries
-                    </p>
-
-                    <p id="cariesCount" class="mt-2 text-3xl font-black text-rose-800">
-                        0
-                    </p>
-                </div>
-
-                <div class="rounded-3xl bg-amber-50 border border-amber-100 p-4">
-                    <p class="text-xs font-black uppercase tracking-wide text-amber-700">
-                        Restorations
-                    </p>
-
-                    <p id="restorationCount" class="mt-2 text-3xl font-black text-amber-800">
-                        0
-                    </p>
-                </div>
-            </div>
-
-            <div class="rounded-[2rem] bg-slate-50 border border-slate-100 p-5">
-                <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h4 class="font-black text-slate-950">
-                            Permanent Dentition Map
-                        </h4>
-
-                        <p class="text-sm text-slate-500">
-                            Upper and lower arches using FDI numbering.
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2 text-xs font-black">
-                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 ring-1 ring-emerald-100">
-                            Healthy
-                        </span>
-
-                        <span class="rounded-full bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
-                            Caries
-                        </span>
-
-                        <span class="rounded-full bg-amber-50 px-3 py-1 text-amber-700 ring-1 ring-amber-100">
-                            Restoration
-                        </span>
-
-                        <span class="rounded-full bg-slate-200 px-3 py-1 text-slate-700 ring-1 ring-slate-300">
-                            Missing
-                        </span>
-                    </div>
-                </div>
-
-                <p class="mb-3 text-xs font-black uppercase tracking-wide text-slate-500">
-                    Upper Arch
+            <section class="rounded-3xl border border-amber-200 bg-amber-50 px-6 py-5 text-amber-900">
+                <p class="font-black">Clinical interpretation notice</p>
+                <p id="clinicalDisclaimer" class="mt-1 text-sm leading-6">
+                    Research decision-support output only. A qualified dentist must review the original radiograph and segmentation before clinical use.
                 </p>
-
-                <div class="grid grid-cols-8 gap-2 mb-6">
-                    {% for tooth in [18,17,16,15,14,13,12,11] %}
-                        <button
-                            type="button"
-                            class="tooth-card rounded-2xl bg-white border border-slate-200 p-4 text-center transition hover:scale-[1.03]"
-                            data-tooth="{{ tooth }}"
-                        >
-                            <span class="block text-lg font-black text-slate-800">{{ tooth }}</span>
-                            <span class="condition-label mt-1 block text-[10px] font-black text-slate-400">Not detected</span>
-                        </button>
-                    {% endfor %}
-
-                    {% for tooth in [21,22,23,24,25,26,27,28] %}
-                        <button
-                            type="button"
-                            class="tooth-card rounded-2xl bg-white border border-slate-200 p-4 text-center transition hover:scale-[1.03]"
-                            data-tooth="{{ tooth }}"
-                        >
-                            <span class="block text-lg font-black text-slate-800">{{ tooth }}</span>
-                            <span class="condition-label mt-1 block text-[10px] font-black text-slate-400">Not detected</span>
-                        </button>
-                    {% endfor %}
-                </div>
-
-                <p class="mb-3 text-xs font-black uppercase tracking-wide text-slate-500">
-                    Lower Arch
-                </p>
-
-                <div class="grid grid-cols-8 gap-2">
-                    {% for tooth in [48,47,46,45,44,43,42,41] %}
-                        <button
-                            type="button"
-                            class="tooth-card rounded-2xl bg-white border border-slate-200 p-4 text-center transition hover:scale-[1.03]"
-                            data-tooth="{{ tooth }}"
-                        >
-                            <span class="block text-lg font-black text-slate-800">{{ tooth }}</span>
-                            <span class="condition-label mt-1 block text-[10px] font-black text-slate-400">Not detected</span>
-                        </button>
-                    {% endfor %}
-
-                    {% for tooth in [31,32,33,34,35,36,37,38] %}
-                        <button
-                            type="button"
-                            class="tooth-card rounded-2xl bg-white border border-slate-200 p-4 text-center transition hover:scale-[1.03]"
-                            data-tooth="{{ tooth }}"
-                        >
-                            <span class="block text-lg font-black text-slate-800">{{ tooth }}</span>
-                            <span class="condition-label mt-1 block text-[10px] font-black text-slate-400">Not detected</span>
-                        </button>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="mt-6 rounded-[2rem] bg-white border border-slate-200 overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100">
-                    <h4 class="font-black text-slate-950">
-                        AI Detection Results
-                    </h4>
-
-                    <p class="text-sm text-slate-500">
-                        Tooth number, condition, confidence, and simulated coordinates.
-                    </p>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-slate-500">
-                            <tr>
-                                <th class="px-4 py-3 text-left text-xs font-black uppercase">Tooth</th>
-                                <th class="px-4 py-3 text-left text-xs font-black uppercase">Condition</th>
-                                <th class="px-4 py-3 text-left text-xs font-black uppercase">Confidence</th>
-                                <th class="px-4 py-3 text-left text-xs font-black uppercase">Box</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="resultsTableBody" class="divide-y divide-slate-100">
-                            <tr>
-                                <td colspan="4" class="px-4 py-6 text-slate-500">
-                                    No analysis results yet. Upload an X-ray to begin.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
+            </section>
         </div>
     </div>
 </section>
@@ -455,234 +234,129 @@
 {% endblock %}
 
 {% block scripts %}
-
 <script>
-    const uploadForm = document.getElementById("xrayUploadForm");
+    const uploadForm = document.getElementById("dentalUploadForm");
     const imageInput = document.getElementById("xrayImageInput");
-    const selectedFileBox = document.getElementById("selectedFileBox");
     const selectedFileName = document.getElementById("selectedFileName");
-    const statusBox = document.getElementById("statusBox");
-    const analysisLoadingPanel = document.getElementById("analysisLoadingPanel");
+    const localPreviewBox = document.getElementById("localPreviewBox");
+    const localPreview = document.getElementById("localPreview");
+    const analyzeButton = document.getElementById("analyzeButton");
     const buttonSpinner = document.getElementById("buttonSpinner");
     const buttonText = document.getElementById("buttonText");
-    const analyzeButton = document.getElementById("analyzeButton");
-    const xrayPreviewImage = document.getElementById("xrayPreviewImage");
-    const emptyViewerState = document.getElementById("emptyViewerState");
-    const viewerBadge = document.getElementById("viewerBadge");
-    const resultsTableBody = document.getElementById("resultsTableBody");
+    const statusBox = document.getElementById("statusBox");
+    const emptyResults = document.getElementById("emptyResults");
+    const loadingResults = document.getElementById("loadingResults");
+    const resultsWorkspace = document.getElementById("resultsWorkspace");
+    let localObjectUrl = null;
 
-    const totalDetectedCount = document.getElementById("totalDetectedCount");
-    const healthyCount = document.getElementById("healthyCount");
-    const cariesCount = document.getElementById("cariesCount");
-    const restorationCount = document.getElementById("restorationCount");
-
-    function getCsrfToken() {
-        const metaToken = document.querySelector("meta[name='csrf-token']");
-        if (metaToken) {
-            return metaToken.getAttribute("content");
-        }
-
-        const hiddenInput = document.querySelector("input[name='csrf_token']");
-        if (hiddenInput) {
-            return hiddenInput.value;
-        }
-
-        return "";
-    }
-
-    function setLoading(isLoading) {
-        if (isLoading) {
-            analysisLoadingPanel.classList.remove("hidden");
-            buttonSpinner.classList.remove("hidden");
-            buttonText.textContent = "Processing...";
-            analyzeButton.disabled = true;
-            analyzeButton.classList.add("opacity-70", "cursor-not-allowed");
-        } else {
-            analysisLoadingPanel.classList.add("hidden");
-            buttonSpinner.classList.add("hidden");
-            buttonText.textContent = "Analyze X-Ray";
-            analyzeButton.disabled = false;
-            analyzeButton.classList.remove("opacity-70", "cursor-not-allowed");
-        }
+    function csrfToken() {
+        const hiddenInput = uploadForm.querySelector("input[name='csrf_token']");
+        return hiddenInput ? hiddenInput.value : "";
     }
 
     function showStatus(message, type) {
-        statusBox.classList.remove("hidden");
         statusBox.textContent = message;
-
-        statusBox.className = "mt-5 rounded-2xl border px-5 py-4 text-sm font-bold";
+        statusBox.className = "mt-5 rounded-2xl border px-4 py-3 text-sm font-bold";
+        statusBox.classList.remove("hidden");
 
         if (type === "success") {
-            statusBox.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-800");
+            statusBox.classList.add("border-emerald-200", "bg-emerald-50", "text-emerald-800");
         } else if (type === "error") {
-            statusBox.classList.add("bg-rose-50", "border-rose-200", "text-rose-800");
+            statusBox.classList.add("border-rose-200", "bg-rose-50", "text-rose-800");
         } else {
-            statusBox.classList.add("bg-blue-50", "border-blue-200", "text-blue-800");
+            statusBox.classList.add("border-cyan-200", "bg-cyan-50", "text-cyan-800");
         }
     }
 
-    function resetToothMap() {
-        document.querySelectorAll(".tooth-card").forEach(function (card) {
-            card.className = "tooth-card rounded-2xl bg-white border border-slate-200 p-4 text-center transition hover:scale-[1.03]";
-            card.querySelector(".condition-label").textContent = "Not detected";
-            card.querySelector(".condition-label").className = "condition-label mt-1 block text-[10px] font-black text-slate-400";
-        });
-    }
-
-    function applyToothCondition(toothNumber, condition, confidence) {
-        const card = document.querySelector(`.tooth-card[data-tooth="${toothNumber}"]`);
-
-        if (!card) {
-            return;
-        }
-
-        const label = card.querySelector(".condition-label");
-
-        if (condition === "healthy") {
-            card.className = "tooth-card rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center transition hover:scale-[1.03] shadow-sm";
-            label.className = "condition-label mt-1 block text-[10px] font-black text-emerald-700";
-            label.textContent = `Healthy ${(confidence * 100).toFixed(0)}%`;
-        } else if (condition === "caries_suspected") {
-            card.className = "tooth-card rounded-2xl bg-rose-50 border border-rose-200 p-4 text-center transition hover:scale-[1.03] shadow-sm";
-            label.className = "condition-label mt-1 block text-[10px] font-black text-rose-700";
-            label.textContent = `Caries ${(confidence * 100).toFixed(0)}%`;
-        } else if (condition === "restoration") {
-            card.className = "tooth-card rounded-2xl bg-amber-50 border border-amber-200 p-4 text-center transition hover:scale-[1.03] shadow-sm";
-            label.className = "condition-label mt-1 block text-[10px] font-black text-amber-700";
-            label.textContent = `Restoration ${(confidence * 100).toFixed(0)}%`;
-        } else if (condition === "missing") {
-            card.className = "tooth-card rounded-2xl bg-slate-200 border border-slate-300 p-4 text-center transition hover:scale-[1.03] shadow-sm";
-            label.className = "condition-label mt-1 block text-[10px] font-black text-slate-700";
-            label.textContent = `Missing ${(confidence * 100).toFixed(0)}%`;
+    function setLoading(active) {
+        analyzeButton.disabled = active;
+        buttonSpinner.classList.toggle("hidden", !active);
+        buttonText.textContent = active ? "Processing..." : "Run Dental AI";
+        emptyResults.classList.toggle("hidden", active || !resultsWorkspace.classList.contains("hidden"));
+        loadingResults.classList.toggle("hidden", !active);
+        loadingResults.classList.toggle("flex", active);
+        if (active) {
+            resultsWorkspace.classList.add("hidden");
         }
     }
 
-    function renderResultsTable(detectedTeeth) {
-        if (!detectedTeeth || detectedTeeth.length === 0) {
-            resultsTableBody.innerHTML = `
-                <tr>
-                    <td colspan="4" class="px-4 py-6 text-slate-500">
-                        No teeth detected.
-                    </td>
-                </tr>
-            `;
-            return;
-        }
-
-        resultsTableBody.innerHTML = "";
-
-        detectedTeeth.forEach(function (tooth) {
-            const row = document.createElement("tr");
-            row.className = "hover:bg-slate-50 transition";
-
-            const conditionText = tooth.condition.replaceAll("_", " ");
-            const confidenceText = `${(tooth.confidence * 100).toFixed(0)}%`;
-            const bboxText = `x:${tooth.bbox.x}, y:${tooth.bbox.y}, w:${tooth.bbox.width}, h:${tooth.bbox.height}`;
-
-            row.innerHTML = `
-                <td class="px-4 py-3 font-black text-slate-950">${tooth.tooth_number}</td>
-                <td class="px-4 py-3 font-bold text-slate-700">${conditionText}</td>
-                <td class="px-4 py-3 font-bold text-slate-700">${confidenceText}</td>
-                <td class="px-4 py-3 text-xs font-semibold text-slate-500">${bboxText}</td>
-            `;
-
-            resultsTableBody.appendChild(row);
-        });
-    }
-
-    function renderSegmentationResults(results) {
-        const detectedTeeth = results.detected_teeth || [];
-        const summary = results.summary || {};
-
-        resetToothMap();
-
-        detectedTeeth.forEach(function (tooth) {
-            applyToothCondition(
-                tooth.tooth_number,
-                tooth.condition,
-                tooth.confidence
-            );
-        });
-
-        totalDetectedCount.textContent = summary.total_detected || 0;
-        healthyCount.textContent = summary.healthy || 0;
-        cariesCount.textContent = summary.caries_suspected || 0;
-        restorationCount.textContent = summary.restoration || 0;
-
-        renderResultsTable(detectedTeeth);
-    }
-
-    function previewSelectedImage(file) {
+    function previewFile(file) {
+        selectedFileName.textContent = file ? file.name : "No file selected";
         if (!file) {
+            localPreviewBox.classList.add("hidden");
             return;
         }
 
-        selectedFileBox.classList.remove("hidden");
-        selectedFileName.textContent = file.name;
+        if (localObjectUrl) {
+            URL.revokeObjectURL(localObjectUrl);
+        }
+        localObjectUrl = URL.createObjectURL(file);
+        localPreview.src = localObjectUrl;
+        localPreviewBox.classList.remove("hidden");
+    }
 
-        const objectUrl = URL.createObjectURL(file);
+    function renderResults(result) {
+        const urls = result.result_urls || {};
+        ["original", "mask", "overlay", "contour_overlay", "heatmap"].forEach(function (key) {
+            const image = document.getElementById(`image-${key}`);
+            const link = document.getElementById(`link-${key}`);
+            image.src = urls[key] || "";
+            link.href = urls[key] || "#";
+        });
 
-        xrayPreviewImage.src = objectUrl;
-        xrayPreviewImage.classList.remove("hidden");
-        emptyViewerState.classList.add("hidden");
-        viewerBadge.textContent = "Preview";
+        const metrics = result.metrics || {};
+        document.getElementById("metricArea").textContent = `${metrics.segmented_area_percent ?? 0}%`;
+        document.getElementById("metricProbability").textContent = `${((metrics.mean_mask_probability ?? 0) * 100).toFixed(1)}%`;
+        document.getElementById("metricRegions").textContent = metrics.connected_regions ?? 0;
+        document.getElementById("metricThreshold").textContent = result.threshold ?? "—";
+        document.getElementById("runtimeDetails").textContent = `${result.model_name || "Dental model"} · ${String(result.backend || "").toUpperCase()} backend · ${metrics.image_width || "?"} × ${metrics.image_height || "?"} px`;
+        document.getElementById("clinicalDisclaimer").textContent = result.clinical_disclaimer || "A qualified dentist must review all AI output before clinical use.";
+
+        emptyResults.classList.add("hidden");
+        loadingResults.classList.add("hidden");
+        loadingResults.classList.remove("flex");
+        resultsWorkspace.classList.remove("hidden");
     }
 
     imageInput.addEventListener("change", function () {
-        const file = imageInput.files[0];
-
-        if (file) {
-            previewSelectedImage(file);
-        }
+        previewFile(imageInput.files[0]);
     });
 
     uploadForm.addEventListener("submit", async function (event) {
         event.preventDefault();
-
         const file = imageInput.files[0];
 
         if (!file) {
-            showStatus("Please choose an X-ray image first.", "error");
+            showStatus("Please select a dental radiograph first.", "error");
             return;
         }
 
-        const formData = new FormData(uploadForm);
-
         setLoading(true);
-        showStatus("Uploading image and running simulated AI analysis...", "info");
+        showStatus("Running the real dental segmentation model...", "info");
 
         try {
             const response = await fetch("{{ url_for('dental.upload_xray') }}", {
                 method: "POST",
-                headers: {
-                    "X-CSRFToken": getCsrfToken()
-                },
-                body: formData
+                headers: {"X-CSRFToken": csrfToken()},
+                body: new FormData(uploadForm)
+            });
+            const data = await response.json().catch(function () {
+                return {success: false, message: "The server returned an unreadable response."};
             });
 
-            const data = await response.json();
-
             if (!response.ok || !data.success) {
-                showStatus(data.message || "Upload failed.", "error");
-                setLoading(false);
-                return;
+                throw new Error(data.message || "Dental segmentation failed.");
             }
 
-            xrayPreviewImage.src = data.image_url;
-            xrayPreviewImage.classList.remove("hidden");
-            emptyViewerState.classList.add("hidden");
-            viewerBadge.textContent = "Analyzed";
-
-            renderSegmentationResults(data.segmentation_results);
-
+            renderResults(data.segmentation_results);
             showStatus(data.message, "success");
         } catch (error) {
-            console.error(error);
-            showStatus("An unexpected error occurred while processing the X-ray.", "error");
+            emptyResults.classList.remove("hidden");
+            showStatus(error.message || "Dental segmentation failed.", "error");
         } finally {
             setLoading(false);
         }
     });
 </script>
-
 {% endblock %}
+

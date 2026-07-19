@@ -117,3 +117,6 @@ Thumbs.db
 model/
 models_trained/
 checkpoints/
+# Generated Dental AI outputs
+app/static/dental_ai/
+models/PLACE_MODEL_HERE.txt

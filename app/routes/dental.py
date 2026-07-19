@@ -1,119 +1,240 @@
 import json
 import os
-from datetime import datetime
+import shutil
+import uuid
+from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, render_template, request, url_for
 from flask_login import login_required
 from werkzeug.utils import secure_filename
 
 from app import db
+from app.ai.dental_segmentation import (
+    DentalModelUnavailable,
+    DentalSegmentationError,
+    dental_model_status,
+    run_real_tooth_segmentation,
+)
 from app.models import DentalImaging, Patient
 
 
 dental_bp = Blueprint("dental", __name__, url_prefix="/dental")
 
-
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
+DEFAULT_MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 
 
 def allowed_file(filename):
-    """
-    Check if uploaded file extension is allowed.
-    """
+    """Return True only for supported dental radiograph extensions."""
+
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def _maximum_upload_bytes():
+    configured = current_app.config.get("DENTAL_MAX_UPLOAD_BYTES")
+    if configured is None:
+        configured = os.getenv("DENTAL_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES)
+
+    try:
+        return int(configured)
+    except (TypeError, ValueError):
+        return DEFAULT_MAX_UPLOAD_BYTES
+
+
+def _result_urls(request_id, filenames):
+    return {
+        name: url_for(
+            "static",
+            filename=f"dental_ai/{request_id}/{filename}",
+        )
+        for name, filename in filenames.items()
+    }
 
 
 @dental_bp.route("/")
 @login_required
 def index():
-    """
-    Dental module main page.
-    """
+    """Dedicated Dental AI segmentation workspace."""
+
     patients = Patient.query.order_by(Patient.medical_record_number.asc()).all()
-    imaging_records = DentalImaging.query.order_by(DentalImaging.created_at.desc()).limit(10).all()
+    imaging_records = (
+        DentalImaging.query.order_by(DentalImaging.created_at.desc()).limit(10).all()
+    )
 
     return render_template(
         "dental.html",
         patients=patients,
         imaging_records=imaging_records,
+        model_status=dental_model_status(),
+        maximum_upload_mb=round(_maximum_upload_bytes() / (1024 * 1024)),
     )
+
+
+@dental_bp.get("/model-status")
+@login_required
+def model_status():
+    """Lightweight status check that does not load TensorFlow or ONNX Runtime."""
+
+    return jsonify(dental_model_status())
 
 
 @dental_bp.route("/upload", methods=["POST"])
 @login_required
 def upload_xray():
-    """
-    Upload dental X-ray image, save it, run real Kaggle model segmentation,
-    store results in database, and return JSON to frontend.
-    """
-    if "xray_image" not in request.files:
+    """Upload one radiograph and run the real U-Net segmentation pipeline."""
+
+    maximum_bytes = _maximum_upload_bytes()
+    if request.content_length and request.content_length > maximum_bytes:
         return jsonify(
             {
                 "success": False,
-                "message": "No file part found. Please upload an X-ray image.",
+                "message": (
+                    "The uploaded file is too large. "
+                    f"Maximum size is {round(maximum_bytes / (1024 * 1024))} MB."
+                ),
             }
-        ), 400
+        ), 413
 
-    file = request.files["xray_image"]
-
-    if file.filename == "":
+    uploaded_file = request.files.get("xray_image")
+    if uploaded_file is None:
         return jsonify(
             {
                 "success": False,
-                "message": "No selected file. Please choose an image first.",
+                "message": "No file was received. Please choose a dental X-ray.",
             }
         ), 400
 
-    if not allowed_file(file.filename):
+    if not uploaded_file.filename:
         return jsonify(
             {
                 "success": False,
-                "message": "Invalid file type. Please upload JPG, JPEG, or PNG only.",
+                "message": "No dental X-ray was selected.",
             }
         ), 400
 
-    patient_id = request.form.get("patient_id") or None
+    if not allowed_file(uploaded_file.filename):
+        return jsonify(
+            {
+                "success": False,
+                "message": "Unsupported file type. Upload a JPG, JPEG, or PNG image.",
+            }
+        ), 400
 
-    upload_folder = os.path.join(
-        current_app.root_path,
-        "static",
-        "uploads",
-        "xrays",
-    )
+    patient = None
+    patient_id = request.form.get("patient_id", "").strip()
+    if patient_id:
+        try:
+            patient = db.session.get(Patient, int(patient_id))
+        except (TypeError, ValueError):
+            patient = None
 
-    os.makedirs(upload_folder, exist_ok=True)
+        if patient is None:
+            return jsonify(
+                {
+                    "success": False,
+                    "message": "The selected patient record does not exist.",
+                }
+            ), 400
 
-    original_filename = secure_filename(file.filename)
-    timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S%f")
-    filename = f"xray_{timestamp}_{original_filename}"
+    safe_filename = secure_filename(uploaded_file.filename)
+    extension = Path(safe_filename).suffix.lower() or ".png"
+    request_id = uuid.uuid4().hex
+    temporary_directory = Path(current_app.instance_path) / "dental_uploads"
+    temporary_directory.mkdir(parents=True, exist_ok=True)
+    source_path = temporary_directory / f"{request_id}{extension}"
 
-    saved_path = os.path.join(upload_folder, filename)
-    file.save(saved_path)
+    static_directory = Path(current_app.static_folder)
+    result_directory = static_directory / "dental_ai" / request_id
 
-    relative_image_path = f"uploads/xrays/{filename}"
+    try:
+        uploaded_file.save(source_path)
 
-    from app.ai.dental_segmentation import run_real_tooth_segmentation
+        if source_path.stat().st_size > maximum_bytes:
+            raise DentalSegmentationError(
+                "The uploaded file exceeds the allowed size limit."
+            )
 
-    segmentation_results = run_real_tooth_segmentation(saved_path)
+        segmentation = run_real_tooth_segmentation(
+            image_path=source_path,
+            output_directory=result_directory,
+        )
+        result_urls = _result_urls(
+            request_id,
+            segmentation["result_files"],
+        )
 
-    imaging_record = DentalImaging(
-        patient_id=int(patient_id) if patient_id else None,
-        image_path=relative_image_path,
-        segmentation_results=json.dumps(segmentation_results),
-    )
-
-    db.session.add(imaging_record)
-    db.session.commit()
-
-    return jsonify(
-        {
-            "success": True,
-            "message": "Dental X-ray uploaded and segmented successfully.",
-            "imaging_id": imaging_record.id,
-            "image_url": url_for(
-                "static",
-                filename=relative_image_path,
-            ),
-            "segmentation_results": segmentation_results,
+        relative_original_path = (
+            f"dental_ai/{request_id}/{segmentation['result_files']['original']}"
+        )
+        stored_result = dict(segmentation)
+        stored_result["result_paths"] = {
+            name: f"dental_ai/{request_id}/{filename}"
+            for name, filename in segmentation["result_files"].items()
         }
-    ), 200
+
+        imaging_record = DentalImaging(
+            patient_id=patient.id if patient else None,
+            image_path=relative_original_path,
+            segmentation_results=json.dumps(stored_result),
+        )
+        db.session.add(imaging_record)
+        db.session.commit()
+
+        response_result = dict(segmentation)
+        response_result["result_urls"] = result_urls
+
+        return jsonify(
+            {
+                "success": True,
+                "message": (
+                    "Dental radiograph segmented successfully. "
+                    "Review all AI output before clinical use."
+                ),
+                "imaging_id": imaging_record.id,
+                "image_url": result_urls["original"],
+                "segmentation_results": response_result,
+            }
+        ), 200
+
+    except DentalModelUnavailable as exc:
+        db.session.rollback()
+        shutil.rmtree(result_directory, ignore_errors=True)
+        current_app.logger.warning("Dental model unavailable: %s", exc)
+        return jsonify(
+            {
+                "success": False,
+                "message": (
+                    "The dental AI model is not available. Place the model at "
+                    "models/tooth_segmentation_small.keras or configure "
+                    "DENTAL_MODEL_PATH."
+                ),
+            }
+        ), 503
+    except DentalSegmentationError as exc:
+        db.session.rollback()
+        shutil.rmtree(result_directory, ignore_errors=True)
+        current_app.logger.warning("Dental segmentation rejected: %s", exc)
+        return jsonify({"success": False, "message": str(exc)}), 422
+    except Exception:
+        db.session.rollback()
+        shutil.rmtree(result_directory, ignore_errors=True)
+        current_app.logger.exception("Unexpected dental segmentation failure")
+        return jsonify(
+            {
+                "success": False,
+                "message": (
+                    "The dental radiograph could not be processed. "
+                    "Please verify the image and try again."
+                ),
+            }
+        ), 500
+    finally:
+        try:
+            source_path.unlink(missing_ok=True)
+        except OSError:
+            current_app.logger.warning(
+                "Unable to remove temporary dental upload %s",
+                source_path,
+            )
+
+

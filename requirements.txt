@@ -9,7 +9,6 @@ gunicorn==22.0.0
 python-dotenv==1.0.1
 
 SQLAlchemy==2.0.31
-
 openai==2.44.0
 
 numpy==1.26.4
@@ -17,6 +16,9 @@ opencv-python-headless==4.10.0.84
 Pillow==10.4.0
 onnxruntime==1.19.2
 
+# Required while the dental model is in Keras/H5 format.
+# The dental service imports TensorFlow lazily only when this model is used.
 tensorflow==2.16.1; platform_system != "Darwin"
 tensorflow-macos==2.16.1; platform_system == "Darwin" and platform_machine == "arm64"
-tensorflow-metal; platform_system == "Darwin" and platform_machine == "arm64"
+tensorflow==2.16.1; platform_system == "Darwin" and platform_machine != "arm64"
+
