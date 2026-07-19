@@ -205,7 +205,7 @@ def upload_xray():
                 "success": False,
                 "message": (
                     "The dental AI model is not available. Place the model at "
-                    "models/tooth_segmentation_small.keras or configure "
+                    "models/tooth_segmentation_small.onnx or configure "
                     "DENTAL_MODEL_PATH."
                 ),
             }
@@ -236,5 +236,3 @@ def upload_xray():
                 "Unable to remove temporary dental upload %s",
                 source_path,
             )
-
-

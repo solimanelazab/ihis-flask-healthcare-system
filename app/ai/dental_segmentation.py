@@ -171,7 +171,7 @@ _MODEL_SERVICE = _DentalModelService()
 def _configured_model_path() -> Path:
     configured = current_app.config.get("DENTAL_MODEL_PATH") or os.getenv(
         "DENTAL_MODEL_PATH",
-        "models/tooth_segmentation_small.keras",
+        "models/tooth_segmentation_small.onnx",
     )
     path = Path(configured).expanduser()
 
@@ -468,4 +468,3 @@ def run_real_tooth_segmentation(
             "review the original radiograph and segmentation before clinical use."
         ),
     }
-
