@@ -5,6 +5,7 @@ from sqlalchemy import inspect
 
 from app import db
 from app.models import seed_reference_data
+from app.services.admin_accounts import provision_administrator
 
 
 LEGACY_BASELINE_REVISION = "006ad6672c56"
@@ -47,4 +48,28 @@ def prepare_render_database(app, *, force=False):
 
         upgrade()
         seed_reference_data()
+        _provision_bootstrap_administrator(app)
         app.logger.info("Database migrations and reference data are current")
+
+
+def _provision_bootstrap_administrator(app):
+    variable_names = (
+        "IHIS_BOOTSTRAP_ADMIN_EMAIL",
+        "IHIS_BOOTSTRAP_ADMIN_FULL_NAME",
+        "IHIS_BOOTSTRAP_ADMIN_PASSWORD",
+    )
+    values = [os.getenv(name) for name in variable_names]
+    if not any(values):
+        return
+    if not all(values):
+        raise RuntimeError(
+            "All IHIS_BOOTSTRAP_ADMIN_* variables must be configured together."
+        )
+
+    user, action = provision_administrator(*values)
+    app.logger.info(
+        "Bootstrap administrator %s %s successfully; remove the three "
+        "IHIS_BOOTSTRAP_ADMIN_* variables now",
+        user.email,
+        action,
+    )

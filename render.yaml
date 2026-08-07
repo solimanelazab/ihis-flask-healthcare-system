@@ -24,6 +24,12 @@ services:
         value: memory://
       - key: AUTO_MIGRATE_ON_STARTUP
         value: "true"
+      - key: IHIS_BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: IHIS_BOOTSTRAP_ADMIN_FULL_NAME
+        sync: false
+      - key: IHIS_BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
 
 databases:
   - name: ihis-postgres

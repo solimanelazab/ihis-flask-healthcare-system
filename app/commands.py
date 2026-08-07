@@ -3,6 +3,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models import Role, User, seed_reference_data
+from app.services.admin_accounts import provision_administrator
 
 
 def register_commands(app):
@@ -73,25 +74,13 @@ def register_commands(app):
                 "Administrator password must be at least 12 characters."
             )
 
-        seed_reference_data()
-        role = Role.query.filter_by(name="super_admin").one()
-        user = User.query.filter_by(email=normalized_email).first()
-        action = "recovered"
-        if user is None:
-            user = User(email=normalized_email)
-            db.session.add(user)
-            action = "created"
-
-        user.full_name = normalized_name
-        user.role = role
-        user.is_active_account = True
-        user.deleted_at = None
-        user.set_password(password)
-
         try:
-            db.session.commit()
-        except IntegrityError as exc:
-            db.session.rollback()
+            _, action = provision_administrator(
+                normalized_email,
+                normalized_name,
+                password,
+            )
+        except (IntegrityError, ValueError) as exc:
             raise click.ClickException(
                 "Administrator could not be provisioned."
             ) from exc

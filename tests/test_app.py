@@ -99,6 +99,29 @@ def test_render_startup_migrates_legacy_database_without_data_loss(tmp_path):
         assert revision == "fd2352e81481"
 
 
+def test_render_bootstrap_environment_provisions_admin(tmp_path, monkeypatch):
+    database_path = tmp_path / "bootstrap.sqlite3"
+
+    class BootstrapConfig(TestConfig):
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{database_path}"
+
+    monkeypatch.setenv("IHIS_BOOTSTRAP_ADMIN_EMAIL", "owner@example.test")
+    monkeypatch.setenv("IHIS_BOOTSTRAP_ADMIN_FULL_NAME", "Bootstrap Owner")
+    monkeypatch.setenv(
+        "IHIS_BOOTSTRAP_ADMIN_PASSWORD",
+        "SyntheticBootstrapPassword123!",
+    )
+
+    app = create_app(BootstrapConfig)
+    prepare_render_database(app, force=True)
+
+    with app.app_context():
+        user = User.query.filter_by(email="owner@example.test").one()
+        assert user.full_name == "Bootstrap Owner"
+        assert user.role.name == "super_admin"
+        assert user.check_password("SyntheticBootstrapPassword123!")
+
+
 def test_login_page_loads():
     app = create_app(TestConfig)
     with app.app_context():
