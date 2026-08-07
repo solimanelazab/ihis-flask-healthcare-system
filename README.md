@@ -93,9 +93,11 @@ Use `provision-admin` instead when the administrator may already exist.
 
 On a Render plan without Shell access, temporarily configure
 `IHIS_BOOTSTRAP_ADMIN_EMAIL`, `IHIS_BOOTSTRAP_ADMIN_FULL_NAME`, and
-`IHIS_BOOTSTRAP_ADMIN_PASSWORD`, then deploy. Remove all three variables after
-the first successful sign-in and redeploy; the administrator remains in the
-database and the plaintext bootstrap password is no longer retained by Render.
+`IHIS_BOOTSTRAP_ADMIN_PASSWORD`, then deploy. With persistent PostgreSQL,
+remove all three variables after the first successful sign-in and redeploy.
+When using Render's ephemeral filesystem with SQLite, retain the variables so
+the demonstration administrator is recreated after instance replacement; do
+not store clinical or other durable data in that configuration.
 
 Configure a persistent disk mounted for `instance/uploads`, or replace local medical-file storage with private object storage before production use. A free/ephemeral filesystem is suitable only for synthetic demonstrations. Use `/health` for liveness and `/ready` for database readiness.
 
