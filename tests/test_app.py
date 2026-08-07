@@ -40,6 +40,10 @@ def test_app_creates_and_seeds_reference_data():
         assert Role.query.filter_by(name="doctor").first() is not None
         assert User.query.count() == 0
 
+    response = app.test_client().get("/ready")
+    assert response.status_code == 200
+    assert response.get_json() == {"schema": "current", "status": "ready"}
+
 
 def test_render_startup_migrates_legacy_database_without_data_loss(tmp_path):
     database_path = tmp_path / "legacy.sqlite3"
@@ -493,7 +497,7 @@ def test_health_readiness_security_headers_and_error_pages():
     ready = client.get("/ready")
     missing = client.get("/missing-page")
     assert health.get_json() == {"status": "ok"}
-    assert ready.get_json() == {"status": "ready"}
+    assert ready.get_json() == {"schema": "current", "status": "ready"}
     assert health.headers["X-Content-Type-Options"] == "nosniff"
     assert missing.status_code == 404
     assert b"No clinical data was changed" in missing.data

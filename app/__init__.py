@@ -7,7 +7,7 @@ from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import CSRFProtect
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
@@ -75,10 +75,21 @@ def _register_platform_routes(app):
     def ready():
         try:
             db.session.execute(text("SELECT 1"))
+            dental_columns = {
+                column["name"]
+                for column in inspect(db.engine).get_columns("dental_imaging")
+            }
+            required_columns = {
+                "clinician_finding",
+                "reviewed_by_id",
+                "reviewed_at",
+            }
+            if not required_columns <= dental_columns:
+                raise RuntimeError("Pending database migration detected")
         except Exception:
             app.logger.exception("Readiness database check failed")
             return jsonify({"status": "unavailable"}), 503
-        return jsonify({"status": "ready"})
+        return jsonify({"schema": "current", "status": "ready"})
 
 
 def _register_error_handlers(app):
