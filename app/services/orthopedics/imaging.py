@@ -49,8 +49,20 @@ class FractureDetector:
             options = ort.SessionOptions()
             options.intra_op_num_threads = 1
             options.inter_op_num_threads = 1
+            options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
             options.graph_optimization_level = (
                 ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            )
+            options.enable_cpu_mem_arena = False
+            options.enable_mem_pattern = False
+            options.enable_mem_reuse = True
+            options.add_session_config_entry(
+                "session.intra_op.allow_spinning",
+                "0",
+            )
+            options.add_session_config_entry(
+                "session.inter_op.allow_spinning",
+                "0",
             )
 
             self._session = ort.InferenceSession(

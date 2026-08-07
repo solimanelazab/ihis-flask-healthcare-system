@@ -112,6 +112,7 @@ Thumbs.db
 *.pt
 *.pth
 *.onnx
+!models/dental_tooth_yolo_640.onnx
 *.pkl
 *.joblib
 model/

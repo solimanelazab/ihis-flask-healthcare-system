@@ -696,6 +696,42 @@
                     </div>
                 </section>
 
+                <!-- Dental AI History -->
+                <section class="rounded-[2rem] bg-white shadow-soft border border-slate-200 overflow-hidden mb-8">
+                    <div class="px-6 py-5 border-b border-slate-100 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-950">Dental AI History</h3>
+                            <p class="mt-1 text-sm text-slate-500">Patient-linked segmentation results and clinician review status.</p>
+                        </div>
+                        <a href="{{ url_for('dental.index') }}" class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-black text-white">Open Dental workspace</a>
+                    </div>
+                    {% if dental_history %}
+                        <div class="divide-y divide-slate-100">
+                            {% for item in dental_history %}
+                                <div class="px-6 py-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                                    <div>
+                                        <p class="font-black text-slate-900">{{ item.result.model_name or 'Historical Dental segmentation' }}</p>
+                                        <p class="mt-1 text-sm text-slate-500">
+                                            {{ item.imaging.created_at.strftime('%Y-%m-%d %H:%M') if item.imaging.created_at else 'Date unavailable' }} ·
+                                            {{ item.result.metrics.tooth_instance_count ~ ' tooth instances' if item.result.metrics and item.result.metrics.tooth_instance_count is defined else 'Segmentation saved' }}
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="rounded-full px-3 py-1 text-xs font-black {{ 'bg-emerald-50 text-emerald-700' if item.imaging.reviewed_at else 'bg-amber-50 text-amber-700' }}">
+                                            {{ 'Reviewed' if item.imaging.reviewed_at else 'Needs review' }}
+                                        </span>
+                                        {% if item.view_url %}
+                                            <a href="{{ item.view_url }}" target="_blank" rel="noopener" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-black text-slate-700">View result</a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="px-6 py-8 text-sm text-slate-500">No patient-linked Dental AI analyses yet.</p>
+                    {% endif %}
+                </section>
+
                 <!-- Orders and Results -->
                 <section class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
                     <div class="rounded-3xl bg-white p-6 shadow-soft border border-slate-200">

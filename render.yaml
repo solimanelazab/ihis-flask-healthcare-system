@@ -20,6 +20,10 @@ services:
           property: connectionString
       - key: OPENAI_API_KEY
         sync: false
+      - key: DENTAL_AI_SERVICE_URL
+        sync: false
+      - key: DENTAL_AI_SERVICE_TOKEN
+        sync: false
       - key: RATELIMIT_STORAGE_URI
         value: memory://
       - key: AUTO_MIGRATE_ON_STARTUP

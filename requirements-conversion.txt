@@ -1,5 +1,0 @@
-# Install these only in the local Mac virtual environment to convert the model.
-# They are not production dependencies.
-tf2onnx==1.16.1
-onnx==1.16.1
-

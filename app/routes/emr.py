@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
@@ -145,6 +146,39 @@ def archive_patient(patient_id):
 @role_required("doctor", "nurse", "admin", "super_admin")
 def patient_record(patient_id):
     patient = Patient.query.filter_by(id=patient_id, deleted_at=None).first_or_404()
+    dental_imaging = DentalImaging.query.filter_by(patient_id=patient_id).order_by(
+        DentalImaging.created_at.desc()
+    ).all()
+    dental_history = []
+    for imaging in dental_imaging:
+        try:
+            result = json.loads(imaging.segmentation_results or "{}")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            result = {}
+        files = result.get("result_files", {})
+        preferred_variant = next(
+            (
+                variant
+                for variant in ("instance_contours", "colored_teeth", "overlay", "original")
+                if files.get(variant)
+            ),
+            None,
+        )
+        dental_history.append(
+            {
+                "imaging": imaging,
+                "result": result,
+                "view_url": (
+                    url_for(
+                        "dental.imaging_file",
+                        imaging_id=imaging.id,
+                        variant=preferred_variant,
+                    )
+                    if preferred_variant
+                    else None
+                ),
+            }
+        )
 
     context = {
         "patient": patient,
@@ -169,9 +203,8 @@ def patient_record(patient_id):
         "appointments": Appointment.query.filter_by(patient_id=patient_id)
         .order_by(Appointment.scheduled_at.desc())
         .all(),
-        "dental_imaging": DentalImaging.query.filter_by(patient_id=patient_id)
-        .order_by(DentalImaging.created_at.desc())
-        .all(),
+        "dental_imaging": dental_imaging,
+        "dental_history": dental_history,
         "orthopedic_cases": OrthopedicCase.query.filter_by(
             patient_id=patient_id, deleted_at=None
         ).order_by(OrthopedicCase.encounter_date.desc()).all(),

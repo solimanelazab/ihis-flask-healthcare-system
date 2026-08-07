@@ -19,11 +19,11 @@ from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
 from app import db
-from app.ai.dental_segmentation import (
+from app.services.dental.imaging import (
+    analyze_dental_image,
     DentalModelUnavailable,
     DentalSegmentationError,
     dental_model_status,
-    run_real_tooth_segmentation,
 )
 from app.models import AuditLog, DentalChart, DentalImaging, DentalRecord, Patient
 from app.services.security import role_required
@@ -64,6 +64,24 @@ def _result_urls(imaging_id, filenames):
         )
         for name, filename in filenames.items()
     }
+
+
+def _history_items(records):
+    items = []
+    for record in records:
+        try:
+            result = json.loads(record.segmentation_results or "{}")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            result = {}
+        files = result.get("result_files", {})
+        items.append(
+            {
+                "record": record,
+                "result": result,
+                "urls": _result_urls(record.id, files),
+            }
+        )
+    return items
 
 
 @dental_bp.get("/imaging/<int:imaging_id>/file/<variant>")
@@ -111,6 +129,7 @@ def index():
         "dental.html",
         patients=patients,
         imaging_records=imaging_records,
+        imaging_history=_history_items(imaging_records),
         dental_records=dental_records,
         model_status=dental_model_status(),
         maximum_upload_mb=round(_maximum_upload_bytes() / (1024 * 1024)),
@@ -185,7 +204,7 @@ def review_imaging(imaging_id):
 @login_required
 @role_required("doctor", "radiology", "admin", "super_admin")
 def model_status():
-    """Lightweight status check that does not load TensorFlow or ONNX Runtime."""
+    """Lightweight status check that does not load ONNX Runtime."""
 
     return jsonify(dental_model_status())
 
@@ -194,7 +213,7 @@ def model_status():
 @login_required
 @role_required("doctor", "radiology", "admin", "super_admin")
 def upload_xray():
-    """Upload one radiograph and run the real U-Net segmentation pipeline."""
+    """Upload one radiograph and run individual-tooth ONNX segmentation."""
 
     maximum_bytes = _maximum_upload_bytes()
     if request.content_length and request.content_length > maximum_bytes:
@@ -241,7 +260,7 @@ def upload_xray():
         except (TypeError, ValueError):
             patient = None
 
-        if patient is None:
+        if patient is None or patient.deleted_at is not None:
             return jsonify(
                 {
                     "success": False,
@@ -267,7 +286,7 @@ def upload_xray():
                 "The uploaded file exceeds the allowed size limit."
             )
 
-        segmentation = run_real_tooth_segmentation(
+        segmentation = analyze_dental_image(
             image_path=source_path,
             output_directory=result_directory,
         )
@@ -287,6 +306,15 @@ def upload_xray():
         )
         db.session.add(imaging_record)
         db.session.flush()
+        db.session.add(
+            AuditLog(
+                actor_id=current_user.id,
+                action="dental_ai_analyzed",
+                entity_type="DentalImaging",
+                entity_id=imaging_record.id,
+                ip_address=request.remote_addr,
+            )
+        )
         result_urls = _result_urls(
             imaging_record.id,
             segmentation["result_files"],
@@ -300,7 +328,7 @@ def upload_xray():
             {
                 "success": True,
                 "message": (
-                    "Dental radiograph segmented successfully. "
+                    "Individual tooth segmentation completed. "
                     "Review all AI output before clinical use."
                 ),
                 "imaging_id": imaging_record.id,
@@ -317,8 +345,8 @@ def upload_xray():
             {
                 "success": False,
                 "message": (
-                    "The dental AI model is not available. Place the model at "
-                    "models/tooth_segmentation_small.onnx or configure "
+                    "The Dental YOLO model is not available. Place it at "
+                    "models/dental_tooth_yolo_640.onnx or configure "
                     "DENTAL_MODEL_PATH."
                 ),
             }

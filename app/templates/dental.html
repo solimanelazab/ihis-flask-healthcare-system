@@ -13,7 +13,7 @@
                     AI Model 2
                 </span>
                 <span class="rounded-full bg-cyan-400/15 px-3 py-1 text-xs font-bold text-cyan-200 ring-1 ring-cyan-300/20">
-                    U-Net Tooth Segmentation
+                    YOLO Individual-Tooth Segmentation
                 </span>
                 {% if model_status.available %}
                     <span class="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/20">
@@ -30,8 +30,8 @@
                 Dental Tooth Segmentation
             </h1>
             <p class="mt-3 max-w-4xl text-slate-300">
-                Upload a panoramic or periapical radiograph to generate a binary tooth mask,
-                green segmentation overlay, contour view, and probability heatmap.
+                Upload a panoramic dental radiograph to segment individual teeth and generate
+                a color-coded mask, clinically readable overlay, and labeled contour view.
             </p>
         </div>
 
@@ -51,7 +51,7 @@
     <div class="glass-card rounded-3xl border border-white p-6 shadow-soft">
         <p class="text-xs font-black uppercase tracking-wide text-slate-500">Model</p>
         <p class="mt-3 truncate text-xl font-black text-slate-950">{{ model_status.model_name }}</p>
-        <p class="mt-1 text-sm text-slate-500">Keras or ONNX inference supported</p>
+        <p class="mt-1 text-sm text-slate-500">640px ONNX Runtime CPU inference</p>
     </div>
     <div class="glass-card rounded-3xl border border-white p-6 shadow-soft">
         <p class="text-xs font-black uppercase tracking-wide text-slate-500">Recent analyses</p>
@@ -60,8 +60,8 @@
     </div>
     <div class="glass-card rounded-3xl border border-white p-6 shadow-soft">
         <p class="text-xs font-black uppercase tracking-wide text-slate-500">Outputs</p>
-        <p class="mt-3 text-3xl font-black text-slate-950">5</p>
-        <p class="mt-1 text-sm text-slate-500">Original, mask, overlay, contours, heatmap</p>
+        <p class="mt-3 text-3xl font-black text-slate-950">4</p>
+        <p class="mt-1 text-sm text-slate-500">Original, instance mask, overlay, labeled contours</p>
     </div>
 </section>
 
@@ -69,7 +69,7 @@
 <section class="mb-6 rounded-3xl border border-amber-200 bg-amber-50 px-6 py-5 text-amber-900">
     <p class="font-black">Dental model configuration required</p>
     <p class="mt-1 text-sm leading-6">
-        Place <code class="rounded bg-amber-100 px-1.5 py-0.5 font-bold">{{ model_status.model_name }}</code>
+        Place <code class="rounded bg-amber-100 px-1.5 py-0.5 font-bold">{{ model_status.model_file }}</code>
         inside the project <code class="rounded bg-amber-100 px-1.5 py-0.5 font-bold">models</code> folder,
         or set <code class="rounded bg-amber-100 px-1.5 py-0.5 font-bold">DENTAL_MODEL_PATH</code> to its location.
     </p>
@@ -155,7 +155,7 @@
             <div>
                 <div class="mx-auto h-14 w-14 animate-spin rounded-full border-4 border-cyan-200 border-t-cyan-700"></div>
                 <h2 class="mt-5 text-xl font-black text-cyan-950">Segmenting the dental radiograph</h2>
-                <p class="mt-2 text-sm text-cyan-700">Loading the model, predicting the mask, and creating visualizations.</p>
+                        <p class="mt-2 text-sm text-cyan-700">Loading the ONNX model, separating tooth instances, and creating visualizations.</p>
             </div>
         </div>
 
@@ -174,20 +174,20 @@
 
                 <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
                     <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
-                        <p class="text-xs font-black uppercase text-slate-500">Mask area</p>
-                        <p id="metricArea" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                        <p class="text-xs font-black uppercase text-slate-500">Tooth instances</p>
+                        <p id="metricCount" class="mt-2 text-2xl font-black text-slate-950">—</p>
                     </div>
                     <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
-                        <p class="text-xs font-black uppercase text-slate-500">Mean probability</p>
-                        <p id="metricProbability" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                        <p class="text-xs font-black uppercase text-slate-500">Mean confidence</p>
+                        <p id="metricConfidence" class="mt-2 text-2xl font-black text-slate-950">—</p>
                     </div>
                     <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
-                        <p class="text-xs font-black uppercase text-slate-500">Regions</p>
-                        <p id="metricRegions" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                        <p class="text-xs font-black uppercase text-slate-500">Inference time</p>
+                        <p id="metricInference" class="mt-2 text-2xl font-black text-slate-950">—</p>
                     </div>
                     <div class="rounded-3xl border border-slate-100 bg-slate-50 p-4">
-                        <p class="text-xs font-black uppercase text-slate-500">Threshold</p>
-                        <p id="metricThreshold" class="mt-2 text-2xl font-black text-slate-950">—</p>
+                        <p class="text-xs font-black uppercase text-slate-500">Review status</p>
+                        <p id="metricReview" class="mt-2 text-lg font-black text-amber-700">—</p>
                     </div>
                 </div>
             </section>
@@ -195,9 +195,9 @@
             <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 {% for key, title, description in [
                     ('original', 'Original radiograph', 'Unmodified uploaded image'),
-                    ('mask', 'Binary tooth mask', 'White pixels are model-selected regions'),
-                    ('overlay', 'Green segmentation overlay', 'Mask blended over the original image'),
-                    ('contour_overlay', 'Contour boundaries', 'Smoothed mask boundaries in yellow')
+                    ('instance_mask', 'Individual-tooth mask', 'Each predicted tooth has a stable display color'),
+                    ('colored_teeth', 'Color-coded overlay', 'Individual masks blended over the original radiograph'),
+                    ('instance_contours', 'Labeled tooth contours', 'T01-style labels are internal instance IDs only')
                 ] %}
                     <a id="link-{{ key }}" href="#" target="_blank" rel="noopener" class="group overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
                         <div class="border-b border-slate-100 px-5 py-4">
@@ -211,16 +211,6 @@
                 {% endfor %}
             </section>
 
-            <section class="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
-                <div class="border-b border-slate-100 px-5 py-4">
-                    <h3 class="font-black text-slate-950">Probability heatmap</h3>
-                    <p class="mt-1 text-xs text-slate-500">Relative model probability across the radiograph; it is not a calibrated clinical confidence score.</p>
-                </div>
-                <a id="link-heatmap" href="#" target="_blank" rel="noopener" class="flex min-h-[340px] items-center justify-center bg-slate-950 p-4">
-                    <img id="image-heatmap" src="" alt="Dental segmentation probability heatmap" class="max-h-[560px] w-full rounded-2xl object-contain">
-                </a>
-            </section>
-
             <section class="rounded-3xl border border-amber-200 bg-amber-50 px-6 py-5 text-amber-900">
                 <p class="font-black">Clinical interpretation notice</p>
                 <p id="clinicalDisclaimer" class="mt-1 text-sm leading-6">
@@ -229,6 +219,41 @@
             </section>
         </div>
     </div>
+</section>
+
+<section class="mt-8 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-soft">
+    <div class="border-b border-slate-100 px-6 py-5">
+        <h2 class="text-xl font-black text-slate-950">Dental AI history</h2>
+        <p class="mt-1 text-sm text-slate-500">Saved analyses remain separate from clinician confirmation.</p>
+    </div>
+    {% if imaging_history %}
+        <div class="divide-y divide-slate-100">
+            {% for item in imaging_history %}
+                <div class="flex flex-col gap-4 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                        <p class="font-black text-slate-950">
+                            {{ item.record.patient.medical_record_number ~ ' — ' ~ item.record.patient.full_name if item.record.patient else 'Standalone analysis' }}
+                        </p>
+                        <p class="mt-1 text-sm text-slate-500">
+                            {{ item.record.created_at.strftime('%Y-%m-%d %H:%M') if item.record.created_at else 'Date unavailable' }} ·
+                            {{ item.result.model_name or 'Historical Dental model' }}
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full px-3 py-1 text-xs font-black {{ 'bg-emerald-50 text-emerald-700' if item.record.reviewed_at else 'bg-amber-50 text-amber-700' }}">
+                            {{ 'Reviewed' if item.record.reviewed_at else 'Needs review' }}
+                        </span>
+                        {% set preferred_url = item.urls.get('instance_contours') or item.urls.get('overlay') or item.urls.get('original') %}
+                        {% if preferred_url %}
+                            <a href="{{ preferred_url }}" target="_blank" rel="noopener" class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-black text-white">View result</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="px-6 py-8 text-sm text-slate-500">No Dental AI analyses have been saved yet.</p>
+    {% endif %}
 </section>
 
 {% endblock %}
@@ -297,7 +322,7 @@
 
     function renderResults(result) {
         const urls = result.result_urls || {};
-        ["original", "mask", "overlay", "contour_overlay", "heatmap"].forEach(function (key) {
+        ["original", "instance_mask", "colored_teeth", "instance_contours"].forEach(function (key) {
             const image = document.getElementById(`image-${key}`);
             const link = document.getElementById(`link-${key}`);
             image.src = urls[key] || "";
@@ -305,10 +330,10 @@
         });
 
         const metrics = result.metrics || {};
-        document.getElementById("metricArea").textContent = `${metrics.segmented_area_percent ?? 0}%`;
-        document.getElementById("metricProbability").textContent = `${((metrics.mean_mask_probability ?? 0) * 100).toFixed(1)}%`;
-        document.getElementById("metricRegions").textContent = metrics.connected_regions ?? 0;
-        document.getElementById("metricThreshold").textContent = result.threshold ?? "—";
+        document.getElementById("metricCount").textContent = metrics.tooth_instance_count ?? 0;
+        document.getElementById("metricConfidence").textContent = `${((metrics.mean_detection_confidence ?? 0) * 100).toFixed(1)}%`;
+        document.getElementById("metricInference").textContent = `${metrics.inference_time_ms ?? 0} ms`;
+        document.getElementById("metricReview").textContent = "Needs review";
         document.getElementById("runtimeDetails").textContent = `${result.model_name || "Dental model"} · ${String(result.backend || "").toUpperCase()} backend · ${metrics.image_width || "?"} × ${metrics.image_height || "?"} px`;
         document.getElementById("clinicalDisclaimer").textContent = result.clinical_disclaimer || "A qualified dentist must review all AI output before clinical use.";
 
@@ -359,4 +384,3 @@
     });
 </script>
 {% endblock %}
-

@@ -9,7 +9,7 @@ iHIS is a Flask-based academic healthcare information system connecting patient 
 - Role-restricted authentication and patient-centered EMR.
 - Patient registration, duplicate protection, editing, search, and non-destructive archival.
 - SOAP notes, diagnoses, vital signs, prescriptions, appointments, laboratory results, radiology reports, and rehabilitation assessments.
-- Dental records with FDI tooth findings and private ONNX segmentation output.
+- Dental records with FDI clinician findings and private individual-tooth ONNX segmentation output.
 - Orthopedic cases, protected radiographs, real ONNX fracture detection, and clinician review.
 - OpenAI-assisted SOAP parsing with preview, edit, explicit clinician approval, audit logging, and optional ICD-10 suggestions.
 - CSRF protection, login throttling, secure-cookie production defaults, security headers, health/readiness endpoints, and versioned database migrations.
@@ -66,7 +66,27 @@ Always back up and inspect an existing database before upgrading. Never delete o
 
 ## AI models
 
-Dental segmentation uses `models/tooth_segmentation_small.onnx`. Orthopedic fracture detection uses `model/best.onnx`. Both load lazily, use CPU ONNX Runtime with bounded threads, and serialize inference to limit memory pressure. TensorFlow, PyTorch, and training packages are excluded from production requirements. The Keras conversion source is not loaded in production.
+Dental segmentation uses the 640px `models/dental_tooth_yolo_640.onnx`
+instance-segmentation model from the Dental Tooth Segmentation project at
+source commit `6395fd3`. Input radiographs are decoded as BGR, letterboxed to
+640×640, converted to RGB/NCHW float32, and normalized to 0–1. ONNX outputs are
+decoded from 300 detections and 32 mask prototypes, filtered at the verified
+0.25 detection confidence, reconstructed at original resolution, and binarized
+at 0.5. The model produces individual display masks and internal T01-style
+instance labels; these are not FDI or Universal clinical tooth numbers.
+
+Orthopedic fracture detection uses `model/best.onnx`. In production, set
+`DENTAL_AI_SERVICE_URL` to the separately deployed Dental service and configure
+the same long `DENTAL_AI_SERVICE_TOKEN` secret on both services. iHIS then does
+not load the Dental model into its own process, avoiding combined-model memory
+pressure. When the URL is absent, lazy local ONNX inference remains available
+as an offline fallback. TensorFlow, LiteRT, PyTorch, and Ultralytics are
+excluded from production because they are not needed for inference. Never
+commit the service token. Local Dental model settings can
+be overridden with `DENTAL_MODEL_PATH`, `DENTAL_MODEL_INPUT_SIZE`,
+`DENTAL_CONFIDENCE_THRESHOLD`, `DENTAL_IOU_THRESHOLD`,
+`DENTAL_MAX_DETECTIONS`, and `DENTAL_OVERLAY_ALPHA`; the defaults reproduce the
+standalone deployment pipeline.
 
 Supported Dental and Orthopedic uploads are JPEG/PNG with size and image-content validation. Results are stored outside the public static tree and served only through authenticated, role-restricted routes. A missing model, invalid image, or inference error returns a controlled failure and does not crash the application.
 

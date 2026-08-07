@@ -1,5 +1,9 @@
 import json
+from io import BytesIO
+from pathlib import Path
 
+import cv2
+import numpy as np
 from sqlalchemy import inspect, text
 
 from app import create_app, db
@@ -392,6 +396,97 @@ def test_dental_ai_files_require_authorized_access(tmp_path):
     assert response.status_code == 200
     assert response.data == b"synthetic-image"
     assert response.headers["Cache-Control"].startswith("private")
+
+
+def test_new_dental_yolo_upload_patient_history_and_validation(tmp_path):
+    model_path = Path(__file__).parents[1] / "models" / "dental_tooth_yolo_640.onnx"
+
+    class DentalInferenceConfig(TestConfig):
+        DENTAL_UPLOAD_FOLDER = tmp_path / "dental"
+        DENTAL_MODEL_PATH = model_path
+
+    app = create_app(DentalInferenceConfig)
+    with app.app_context():
+        db.create_all()
+        seed_reference_data()
+        role = Role.query.filter_by(name="super_admin").one()
+        user = User(
+            email="dental.inference@example.test",
+            full_name="Dental Inference Tester",
+            role=role,
+        )
+        user.set_password("SyntheticPassword123!")
+        patient = Patient(
+            full_name="Dental AI Patient",
+            medical_record_number="DENTAL-AI-001",
+        )
+        db.session.add_all([user, patient])
+        db.session.commit()
+        patient_id = patient.id
+
+    client = app.test_client()
+    client.post(
+        "/auth/login",
+        data={
+            "email": "dental.inference@example.test",
+            "password": "SyntheticPassword123!",
+        },
+    )
+
+    no_file = client.post("/dental/upload", data={"patient_id": patient_id})
+    assert no_file.status_code == 400
+
+    invalid = client.post(
+        "/dental/upload",
+        data={
+            "patient_id": patient_id,
+            "xray_image": (BytesIO(b"not-an-image"), "invalid.png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert invalid.status_code == 422
+
+    horizontal_gradient = np.tile(
+        np.linspace(20, 230, 640, dtype=np.uint8),
+        (320, 1),
+    )
+    synthetic_radiograph = cv2.cvtColor(horizontal_gradient, cv2.COLOR_GRAY2BGR)
+    encoded, png = cv2.imencode(".png", synthetic_radiograph)
+    assert encoded
+
+    response = client.post(
+        "/dental/upload",
+        data={
+            "patient_id": patient_id,
+            "xray_image": (BytesIO(png.tobytes()), "synthetic-panorama.png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    result = payload["segmentation_results"]
+    assert result["model_name"] == "Dental YOLO individual-tooth segmentation 640"
+    assert result["input_shape"] == [1, 3, 640, 640]
+    assert result["review_status"] == "needs_review"
+    assert set(result["result_urls"]) == {
+        "original",
+        "instance_mask",
+        "colored_teeth",
+        "instance_contours",
+    }
+
+    with app.app_context():
+        imaging = DentalImaging.query.one()
+        assert imaging.patient_id == patient_id
+        assert imaging.reviewed_at is None
+        stored = json.loads(imaging.segmentation_results)
+        assert stored["numbering_system"] is None
+        assert stored["model_source_commit"] == "6395fd3"
+
+    history = client.get(f"/emr/patients/{patient_id}")
+    assert history.status_code == 200
+    assert b"Dental AI History" in history.data
+    assert b"Needs review" in history.data
 
 
 def test_patient_create_edit_duplicate_protection_and_archive():

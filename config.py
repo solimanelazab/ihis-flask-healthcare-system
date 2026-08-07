@@ -36,6 +36,25 @@ class Config:
 
     UPLOAD_FOLDER = UPLOAD_ROOT
     DENTAL_UPLOAD_FOLDER = UPLOAD_ROOT / "dental"
+    DENTAL_MODEL_PATH = Path(
+        os.getenv(
+            "DENTAL_MODEL_PATH",
+            BASE_DIR / "models" / "dental_tooth_yolo_640.onnx",
+        )
+    )
+    DENTAL_MODEL_INPUT_SIZE = int(os.getenv("DENTAL_MODEL_INPUT_SIZE", "640"))
+    DENTAL_CONFIDENCE_THRESHOLD = float(
+        os.getenv("DENTAL_CONFIDENCE_THRESHOLD", "0.25")
+    )
+    DENTAL_IOU_THRESHOLD = float(os.getenv("DENTAL_IOU_THRESHOLD", "0.70"))
+    DENTAL_MAX_DETECTIONS = int(os.getenv("DENTAL_MAX_DETECTIONS", "64"))
+    DENTAL_OVERLAY_ALPHA = float(os.getenv("DENTAL_OVERLAY_ALPHA", "0.45"))
+    DENTAL_AI_SERVICE_URL = os.getenv("DENTAL_AI_SERVICE_URL", "").strip()
+    DENTAL_AI_SERVICE_TOKEN = os.getenv("DENTAL_AI_SERVICE_TOKEN", "")
+    DENTAL_AI_SERVICE_TIMEOUT = float(os.getenv("DENTAL_AI_SERVICE_TIMEOUT", "180"))
+    DENTAL_AI_MAX_RESPONSE_BYTES = int(
+        os.getenv("DENTAL_AI_MAX_RESPONSE_BYTES", str(64 * 1024 * 1024))
+    )
     ORTHOPEDIC_UPLOAD_FOLDER = UPLOAD_ROOT / "orthopedics"
     ORTHOPEDIC_ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
 
