@@ -29,6 +29,13 @@
                 {% endfor %}
             </select>
 
+            <label class="text-sm font-bold">Ordering Clinician</label>
+            <select name="doctor_id" class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 p-3" required>
+                {% for doctor in doctors %}
+                    <option value="{{ doctor.id }}">{{ doctor.user.full_name }}</option>
+                {% endfor %}
+            </select>
+
             <label class="text-sm font-bold">Test Name</label>
             <input type="text" name="test_name" class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 p-3" placeholder="CBC, HbA1c..." required>
 
@@ -76,11 +83,13 @@
                         <td class="px-5 py-4">
                             <form method="POST" action="{{ url_for('laboratory.add_result', order_id=order.id) }}" class="space-y-2">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <input name="result_text" class="w-full rounded-xl bg-slate-50 p-2" placeholder="Result">
+                                <input name="result_value" class="w-full rounded-xl bg-slate-50 p-2" placeholder="Result">
                                 <input name="reference_range" class="w-full rounded-xl bg-slate-50 p-2" placeholder="Reference range">
-                                <select name="abnormal_flag" class="w-full rounded-xl bg-slate-50 p-2">
-                                    <option value="no">Normal</option>
-                                    <option value="yes">Abnormal</option>
+                                <select name="interpretation" class="w-full rounded-xl bg-slate-50 p-2">
+                                    <option value="normal">Normal</option>
+                                    <option value="high">High</option>
+                                    <option value="low">Low</option>
+                                    <option value="critical">Critical</option>
                                 </select>
                                 <button class="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white">Save Result</button>
                             </form>

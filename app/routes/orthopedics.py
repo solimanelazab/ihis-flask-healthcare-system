@@ -1,7 +1,7 @@
 import json
 import mimetypes
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from functools import wraps
 from pathlib import Path
 
@@ -145,7 +145,7 @@ def _parse_date(value, field_name):
 def _generate_case_number():
     while True:
         candidate = (
-            f"ORT-{datetime.utcnow():%Y%m%d}-"
+            f"ORT-{datetime.now(UTC):%Y%m%d}-"
             f"{uuid.uuid4().hex[:6].upper()}"
         )
         if not OrthopedicCase.query.filter_by(case_number=candidate).first():
@@ -825,7 +825,7 @@ def review_radiograph(radiograph_id):
     try:
         radiograph.clinician_impression = impression
         radiograph.reviewed_by_id = current_user.id
-        radiograph.reviewed_at = datetime.utcnow()
+        radiograph.reviewed_at = datetime.now(UTC).replace(tzinfo=None)
         _audit(
             "orthopedic_radiograph_reviewed",
             "OrthopedicRadiograph",

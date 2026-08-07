@@ -29,6 +29,12 @@
                 {% endfor %}
             </select>
 
+            <label class="text-sm font-bold">Clinician</label>
+            <select name="doctor_id" class="mt-2 mb-4 w-full rounded-2xl border-slate-200 bg-slate-50 p-3">
+                <option value="">Unassigned</option>
+                {% for doctor in doctors %}<option value="{{ doctor.id }}">{{ doctor.user.full_name }}</option>{% endfor %}
+            </select>
+
             <label class="text-sm font-bold">Date and Time</label>
             <input type="datetime-local" name="appointment_date" class="mt-2 mb-4 w-full rounded-2xl border-slate-200 bg-slate-50 p-3" required>
 
@@ -37,10 +43,7 @@
 
             <label class="text-sm font-bold">Status</label>
             <select name="status" class="mt-2 mb-4 w-full rounded-2xl border-slate-200 bg-slate-50 p-3">
-                <option value="scheduled">Scheduled</option>
-                <option value="checked-in">Checked-in</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
+                {% for status in appointment_statuses %}<option value="{{ status }}">{{ status|replace('_', ' ')|title }}</option>{% endfor %}
             </select>
 
             <button class="w-full rounded-2xl bg-indigo-600 px-5 py-3 text-white font-black hover:bg-indigo-700">
@@ -69,13 +72,20 @@
                 <tbody class="divide-y divide-slate-100">
                     {% for appointment in appointments %}
                     <tr>
-                        <td class="px-5 py-4 font-semibold">{{ appointment.appointment_date.strftime("%Y-%m-%d %H:%M") }}</td>
+                        <td class="px-5 py-4 font-semibold">{{ appointment.scheduled_at.strftime("%Y-%m-%d %H:%M") }}</td>
                         <td class="px-5 py-4">{{ appointment.patient.medical_record_number if appointment.patient else "-" }}</td>
                         <td class="px-5 py-4">{{ appointment.reason or "-" }}</td>
                         <td class="px-5 py-4">
                             <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700">
                                 {{ appointment.status }}
                             </span>
+                            <form method="POST" action="{{ url_for('appointments.update_status', appointment_id=appointment.id) }}" class="mt-2 flex gap-2">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <select name="status" class="rounded-xl bg-slate-50 p-2 text-xs">
+                                    {% for status in appointment_statuses %}<option value="{{ status }}" {% if appointment.status == status %}selected{% endif %}>{{ status|replace('_', ' ')|title }}</option>{% endfor %}
+                                </select>
+                                <button class="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white">Update</button>
+                            </form>
                         </td>
                     </tr>
                     {% else %}

@@ -1,9 +1,14 @@
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, jsonify, render_template, request
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_login import LoginManager
+from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import CSRFProtect
+from sqlalchemy import text
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 
@@ -11,15 +16,26 @@ from config import Config
 db = SQLAlchemy()
 login_manager = LoginManager()
 csrf = CSRFProtect()
+migrate = Migrate()
+limiter = Limiter(key_func=get_remote_address)
 
 
 def create_app(config_object=Config):
     app = Flask(__name__)
     app.config.from_object(config_object)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    if (
+        app.config.get("APP_ENV") == "production"
+        and app.config.get("SECRET_KEY") == "change-this-development-secret"
+    ):
+        raise RuntimeError("SECRET_KEY must be configured in production.")
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
+    migrate.init_app(app, db)
+    limiter.init_app(app)
 
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Please sign in to continue."
@@ -27,13 +43,58 @@ def create_app(config_object=Config):
 
     _create_runtime_directories(app)
     _register_blueprints(app)
+    _register_security_headers(app)
+    _register_platform_routes(app)
+    _register_error_handlers(app)
+    from app.commands import register_commands
+
+    register_commands(app)
 
     return app
 
 
+def _register_security_headers(app):
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=()",
+        )
+        return response
+
+
+def _register_platform_routes(app):
+    @app.get("/health")
+    def health():
+        return jsonify({"status": "ok"})
+
+    @app.get("/ready")
+    def ready():
+        try:
+            db.session.execute(text("SELECT 1"))
+        except Exception:
+            app.logger.exception("Readiness database check failed")
+            return jsonify({"status": "unavailable"}), 503
+        return jsonify({"status": "ready"})
+
+
+def _register_error_handlers(app):
+    for status_code in (400, 401, 403, 404, 413, 429, 500):
+        def handler(error, code=status_code):
+            if request.path.startswith(("/api/", "/ai-layer/")):
+                return jsonify({"error": getattr(error, "description", "Request failed")}), code
+            return render_template("errors/error.html", status_code=code), code
+        app.register_error_handler(status_code, handler)
+
+
 def _create_runtime_directories(app):
     directory_keys = (
+        "DATABASE_FOLDER",
         "UPLOAD_FOLDER",
+        "DENTAL_UPLOAD_FOLDER",
         "ORTHOPEDIC_UPLOAD_FOLDER",
     )
 

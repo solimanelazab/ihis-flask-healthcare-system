@@ -1,5 +1,24 @@
+import json
+
 from app import create_app, db
-from app.models import Role, User, seed_reference_data
+from app.models import (
+    Appointment,
+    DentalImaging,
+    DentalChart,
+    DentalRecord,
+    Diagnosis,
+    Doctor,
+    LabOrder,
+    LabResult,
+    MedicalRecord,
+    Patient,
+    RadiologyOrder,
+    RadiologyReport,
+    Role,
+    TherapyAssessment,
+    User,
+    seed_reference_data,
+)
 
 
 class TestConfig:
@@ -7,6 +26,7 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     WTF_CSRF_ENABLED = False
+    RATELIMIT_ENABLED = False
 
 
 def test_app_creates_and_seeds_reference_data():
@@ -15,7 +35,7 @@ def test_app_creates_and_seeds_reference_data():
         db.create_all()
         seed_reference_data()
         assert Role.query.filter_by(name="doctor").first() is not None
-        assert User.query.filter_by(email="admin@ihis.local").first() is not None
+        assert User.query.count() == 0
 
 
 def test_login_page_loads():
@@ -23,9 +43,422 @@ def test_login_page_loads():
     with app.app_context():
         db.create_all()
         seed_reference_data()
+        role = Role.query.filter_by(name="super_admin").one()
+        user = User(
+            email="admin@ihis.local",
+            full_name="Test Administrator",
+            role=role,
+        )
+        user.set_password("SyntheticPassword123!")
+        db.session.add(user)
+        db.session.commit()
 
     client = app.test_client()
     response = client.get("/auth/login")
     assert response.status_code == 200
     assert b"Intelligent Health Information System" in response.data
 
+
+def _clinical_client():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        seed_reference_data()
+        role = Role.query.filter_by(name="super_admin").one()
+        user = User(
+            email="admin@ihis.local",
+            full_name="Synthetic Administrator",
+            role=role,
+        )
+        user.set_password("SyntheticPassword123!")
+        db.session.add(user)
+        db.session.flush()
+        doctor = Doctor(user_id=user.id, license_number="TEST-DOCTOR")
+        patient = Patient(
+            full_name="Test Patient",
+            medical_record_number="MRN-TEST-001",
+        )
+        db.session.add_all([doctor, patient])
+        db.session.commit()
+        doctor_id = doctor.id
+        patient_id = patient.id
+
+    client = app.test_client()
+    response = client.post(
+        "/auth/login",
+        data={
+            "email": "admin@ihis.local",
+            "password": "SyntheticPassword123!",
+        },
+    )
+    assert response.status_code == 302
+    return app, client, patient_id, doctor_id
+
+
+def test_appointment_creation_uses_scheduled_at():
+    app, client, patient_id, _ = _clinical_client()
+
+    response = client.post(
+        "/appointments/new",
+        data={
+            "patient_id": patient_id,
+            "appointment_date": "2026-08-10T09:30",
+            "reason": "Follow-up",
+            "status": "scheduled",
+        },
+    )
+
+    assert response.status_code == 302
+    with app.app_context():
+        appointment = Appointment.query.one()
+        assert appointment.scheduled_at.isoformat() == "2026-08-10T09:30:00"
+
+
+def test_laboratory_order_and_result_match_schema():
+    app, client, patient_id, doctor_id = _clinical_client()
+    response = client.post(
+        "/laboratory/orders/new",
+        data={
+            "patient_id": patient_id,
+            "doctor_id": doctor_id,
+            "test_name": "CBC",
+            "priority": "urgent",
+        },
+    )
+    assert response.status_code == 302
+
+    with app.app_context():
+        order = LabOrder.query.one()
+        order_id = order.id
+        assert order.doctor_id == doctor_id
+        assert order.status == "ordered"
+
+    response = client.post(
+        f"/laboratory/orders/{order_id}/result",
+        data={
+            "result_value": "13.5",
+            "reference_range": "12-16",
+            "interpretation": "normal",
+        },
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        result = LabResult.query.one()
+        assert result.result_value == "13.5"
+        assert result.interpretation == "normal"
+        assert result.validated_by_id is not None
+
+
+def test_radiology_order_and_report_match_schema():
+    app, client, patient_id, doctor_id = _clinical_client()
+    response = client.post(
+        "/radiology/orders/new",
+        data={
+            "patient_id": patient_id,
+            "doctor_id": doctor_id,
+            "modality": "X-ray",
+            "body_part": "Chest",
+        },
+    )
+    assert response.status_code == 302
+
+    with app.app_context():
+        order = RadiologyOrder.query.one()
+        order_id = order.id
+        assert order.modality == "X-ray"
+        assert order.doctor_id == doctor_id
+
+    response = client.post(
+        f"/radiology/orders/{order_id}/report",
+        data={
+            "findings": "No acute finding",
+            "impression": "Normal study",
+            "image_link": "study://test",
+        },
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        report = RadiologyReport.query.one()
+        assert report.impression == "Normal study"
+
+
+def test_patient_role_cannot_access_staff_clinical_queues():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        seed_reference_data()
+        role = Role.query.filter_by(name="patient").one()
+        user = User(
+            email="synthetic.patient@example.test",
+            full_name="Synthetic Patient User",
+            role=role,
+        )
+        user.set_password("SyntheticPassword123!")
+        db.session.add(user)
+        db.session.commit()
+
+    client = app.test_client()
+    client.post(
+        "/auth/login",
+        data={
+            "email": "synthetic.patient@example.test",
+            "password": "SyntheticPassword123!",
+        },
+    )
+
+    for path in (
+        "/emr/patients",
+        "/laboratory/",
+        "/radiology/",
+        "/pharmacy/",
+        "/dental/",
+        "/orthopedics/",
+        "/patients",
+        "/ai/clinical/1",
+    ):
+        assert client.get(path).status_code == 403
+
+
+def test_dental_ai_files_require_authorized_access(tmp_path):
+    class DentalTestConfig(TestConfig):
+        DENTAL_UPLOAD_FOLDER = tmp_path / "dental"
+
+    app = create_app(DentalTestConfig)
+    with app.app_context():
+        db.create_all()
+        seed_reference_data()
+        admin_role = Role.query.filter_by(name="super_admin").one()
+        admin = User(
+            email="dental.admin@example.test",
+            full_name="Dental Test Administrator",
+            role=admin_role,
+        )
+        admin.set_password("SyntheticPassword123!")
+        imaging = DentalImaging(
+            image_path="request-id/original.png",
+            segmentation_results=json.dumps(
+                {"result_files": {"original": "original.png"}}
+            ),
+        )
+        db.session.add_all([admin, imaging])
+        db.session.commit()
+        imaging_id = imaging.id
+
+    result_directory = tmp_path / "dental" / "request-id"
+    result_directory.mkdir(parents=True)
+    (result_directory / "original.png").write_bytes(b"synthetic-image")
+
+    anonymous = app.test_client()
+    assert (
+        anonymous.get(f"/dental/imaging/{imaging_id}/file/original").status_code
+        == 302
+    )
+
+    client = app.test_client()
+    client.post(
+        "/auth/login",
+        data={
+            "email": "dental.admin@example.test",
+            "password": "SyntheticPassword123!",
+        },
+    )
+    response = client.get(f"/dental/imaging/{imaging_id}/file/original")
+    assert response.status_code == 200
+    assert response.data == b"synthetic-image"
+    assert response.headers["Cache-Control"].startswith("private")
+
+
+def test_patient_create_edit_duplicate_protection_and_archive():
+    app, client, _, _ = _clinical_client()
+    patient_data = {
+        "full_name": "Synthetic Patient Two",
+        "medical_record_number": "test002",
+        "national_id": "SYNTHETIC-ID-002",
+        "date_of_birth": "1990-01-02",
+        "sex": "Female",
+        "blood_type": "O+",
+    }
+    response = client.post("/emr/patients/new", data=patient_data)
+    assert response.status_code == 302
+
+    with app.app_context():
+        patient = Patient.query.filter_by(medical_record_number="TEST002").one()
+        patient_id = patient.id
+
+    duplicate = client.post("/emr/patients/new", data=patient_data)
+    assert duplicate.status_code == 409
+
+    edited = dict(patient_data)
+    edited["full_name"] = "Synthetic Patient Updated"
+    response = client.post(f"/emr/patients/{patient_id}/edit", data=edited)
+    assert response.status_code == 302
+    assert client.get(f"/emr/patients/{patient_id}").status_code == 200
+
+    response = client.post(f"/emr/patients/{patient_id}/archive")
+    assert response.status_code == 302
+    assert client.get(f"/emr/patients/{patient_id}").status_code == 404
+    with app.app_context():
+        archived = db.session.get(Patient, patient_id)
+        assert archived.deleted_at is not None
+
+
+def test_clinician_must_explicitly_approve_ai_note_before_emr_save():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        seed_reference_data()
+        role = Role.query.filter_by(name="doctor").one()
+        user = User(
+            email="synthetic.doctor@example.test",
+            full_name="Synthetic Doctor",
+            role=role,
+        )
+        user.set_password("SyntheticPassword123!")
+        patient = Patient(full_name="AI Test Patient", medical_record_number="AI-001")
+        db.session.add_all([user, patient])
+        db.session.flush()
+        doctor = Doctor(user_id=user.id, license_number="SYNTHETIC-AI-DOCTOR")
+        db.session.add(doctor)
+        db.session.commit()
+        patient_id = patient.id
+
+    client = app.test_client()
+    client.post(
+        "/auth/login",
+        data={
+            "email": "synthetic.doctor@example.test",
+            "password": "SyntheticPassword123!",
+        },
+    )
+    response = client.post(
+        f"/ai-layer/patients/{patient_id}/approve-soap",
+        json={
+            "soap": {
+                "subjective": "Reviewed subjective",
+                "objective": "Reviewed objective",
+                "assessment": "Reviewed assessment",
+                "plan": "Reviewed plan",
+            },
+            "icd10_codes": [
+                {"code": "Z00.0", "description": "Synthetic test code"}
+            ],
+        },
+    )
+    assert response.status_code == 201
+    with app.app_context():
+        record = MedicalRecord.query.one()
+        diagnosis = Diagnosis.query.one()
+        assert record.visit_type == "Clinician-approved AI SOAP Note"
+        assert diagnosis.medical_record_id == record.id
+
+
+def test_appointment_status_and_rehabilitation_workflows():
+    app, client, patient_id, _ = _clinical_client()
+    client.post(
+        "/appointments/new",
+        data={
+            "patient_id": patient_id,
+            "appointment_date": "2026-08-11T10:00",
+            "status": "scheduled",
+        },
+    )
+    with app.app_context():
+        appointment_id = Appointment.query.one().id
+
+    response = client.post(
+        f"/appointments/{appointment_id}/status",
+        data={"status": "checked_in"},
+    )
+    assert response.status_code == 302
+
+    response = client.post(
+        "/rehabilitation/",
+        data={
+            "patient_id": patient_id,
+            "pain_score": "4",
+            "mobility_score": "70",
+            "strength_summary": "Synthetic strength assessment",
+            "goals": "Synthetic mobility goal",
+        },
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        assert Appointment.query.one().status == "checked_in"
+        assessment = TherapyAssessment.query.one()
+        assert assessment.patient_id == patient_id
+        assert assessment.mobility_score == 70
+
+
+def test_dental_fdi_record_and_clinician_ai_review():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        seed_reference_data()
+        role = Role.query.filter_by(name="doctor").one()
+        user = User(email="dentist@example.test", full_name="Synthetic Dentist", role=role)
+        user.set_password("SyntheticPassword123!")
+        patient = Patient(full_name="Dental Patient", medical_record_number="DEN-001")
+        imaging = DentalImaging(image_path="request/original.png", segmentation_results="{}")
+        db.session.add_all([user, patient, imaging])
+        db.session.commit()
+        patient_id, imaging_id = patient.id, imaging.id
+
+    client = app.test_client()
+    client.post("/auth/login", data={"email": "dentist@example.test", "password": "SyntheticPassword123!"})
+    response = client.post(
+        "/dental/records",
+        data={"patient_id": patient_id, "history": "Synthetic dental history"},
+    )
+    assert response.status_code == 201
+    record_id = response.get_json()["record_id"]
+    response = client.post(
+        f"/dental/records/{record_id}/findings",
+        data={"tooth_code": "11", "condition": "Synthetic restoration"},
+    )
+    assert response.status_code == 201
+    response = client.post(
+        f"/dental/imaging/{imaging_id}/review",
+        data={"clinician_finding": "Clinician-confirmed synthetic finding"},
+    )
+    assert response.status_code == 200
+    with app.app_context():
+        assert DentalRecord.query.one().numbering_system == "FDI"
+        assert DentalChart.query.one().tooth_code == "11"
+        assert DentalImaging.query.one().reviewed_by_id is not None
+
+
+def test_health_readiness_security_headers_and_error_pages():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+    client = app.test_client()
+    health = client.get("/health")
+    ready = client.get("/ready")
+    missing = client.get("/missing-page")
+    assert health.get_json() == {"status": "ok"}
+    assert ready.get_json() == {"status": "ready"}
+    assert health.headers["X-Content-Type-Options"] == "nosniff"
+    assert missing.status_code == 404
+    assert b"No clinical data was changed" in missing.data
+
+
+def test_production_rejects_default_secret():
+    class UnsafeProductionConfig(TestConfig):
+        APP_ENV = "production"
+        SECRET_KEY = "change-this-development-secret"
+
+    try:
+        create_app(UnsafeProductionConfig)
+    except RuntimeError as exc:
+        assert "SECRET_KEY" in str(exc)
+    else:
+        raise AssertionError("Production accepted the development secret")
+
+
+def test_dashboard_uses_database_counts_not_fabricated_financial_metrics():
+    _, client, _, _ = _clinical_client()
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"Not configured" in response.data
+    assert b"SAR 84,250" not in response.data
+    assert b"99.9%" not in response.data

@@ -85,56 +85,47 @@
         <div class="flex items-center justify-between mb-5">
             <div>
                 <h3 class="text-xl font-black text-slate-950">
-                    New Rehab Plan
+                    New Rehabilitation Assessment
                 </h3>
 
                 <p class="text-sm text-slate-500">
-                    Placeholder form. Database connection will be added next.
+                    Record patient-centered pain, mobility, strength, and goals.
                 </p>
             </div>
 
             <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700 ring-1 ring-amber-100">
-                Coming Next
+                Live Workflow
             </span>
         </div>
 
-        <form>
-            <label class="text-sm font-bold text-slate-700">Patient MRN</label>
-            <input
-                class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
-                placeholder="Example: MRN-001"
-                disabled
-            >
+        <form method="POST" action="{{ url_for('rehabilitation.index') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="text-sm font-bold text-slate-700">Patient</label>
+            <select name="patient_id" required class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                {% for patient in patients %}<option value="{{ patient.id }}">{{ patient.medical_record_number }} — {{ patient.full_name }}</option>{% endfor %}
+            </select>
 
-            <label class="text-sm font-bold text-slate-700">Diagnosis Focus</label>
-            <input
-                class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
-                placeholder="Example: Low back pain rehabilitation"
-                disabled
-            >
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-sm font-bold text-slate-700">Pain (0-10)</label><input name="pain_score" type="number" min="0" max="10" required class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"></div>
+                <div><label class="text-sm font-bold text-slate-700">Mobility (0-100)</label><input name="mobility_score" type="number" min="0" max="100" required class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"></div>
+            </div>
+
+            <label class="text-sm font-bold text-slate-700">Strength Summary</label>
+            <textarea name="strength_summary" rows="3" class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"></textarea>
 
             <label class="text-sm font-bold text-slate-700">Goals</label>
             <textarea
                 rows="4"
                 class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
                 placeholder="Improve mobility, reduce pain, strengthen muscles..."
-                disabled
-            ></textarea>
-
-            <label class="text-sm font-bold text-slate-700">Exercise Plan</label>
-            <textarea
-                rows="4"
-                class="mt-2 mb-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3"
-                placeholder="Stretching, strengthening, gait training..."
-                disabled
+                name="goals"
             ></textarea>
 
             <button
-                type="button"
-                class="w-full rounded-2xl bg-slate-300 px-5 py-3 text-slate-600 font-black cursor-not-allowed"
-                disabled
+                type="submit"
+                class="w-full rounded-2xl bg-amber-600 px-5 py-3 text-white font-black hover:bg-amber-700"
             >
-                Save Rehab Plan
+                Save Assessment
             </button>
         </form>
     </div>
@@ -152,7 +143,7 @@
             </div>
 
             <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
-                UI Ready
+                {{ assessments|length }} Assessment(s)
             </span>
         </div>
 
@@ -213,28 +204,20 @@
         </div>
 
         <div class="rounded-[2rem] bg-gradient-to-br from-amber-50 to-white border border-amber-100 p-6">
-            <h4 class="text-lg font-black text-slate-950">
-                Database Tables Needed Next
-            </h4>
-
-            <p class="mt-2 text-sm text-slate-600">
-                To activate real saving, we will add these models safely:
-            </p>
-
-            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="rounded-2xl bg-white p-4 border border-amber-100">
-                    <p class="font-black text-slate-900">RehabPlan</p>
-                    <p class="text-sm text-slate-500">
-                        Patient, therapist, diagnosis focus, goals, exercise plan, status.
-                    </p>
-                </div>
-
-                <div class="rounded-2xl bg-white p-4 border border-amber-100">
-                    <p class="font-black text-slate-900">RehabProgressLog</p>
-                    <p class="text-sm text-slate-500">
-                        Pain score, mobility score, progress notes, follow-up date.
-                    </p>
-                </div>
+            <h4 class="text-lg font-black text-slate-950">Recent Assessments</h4>
+            <div class="mt-4 space-y-3">
+                {% for assessment in assessments %}
+                    <div class="rounded-2xl bg-white p-4 border border-amber-100">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <p class="font-black text-slate-900">{{ assessment.patient.full_name }} · {{ assessment.patient.medical_record_number }}</p>
+                            <p class="text-xs text-slate-500">{{ assessment.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        </div>
+                        <p class="mt-2 text-sm text-slate-600">Pain {{ assessment.pain_score }}/10 · Mobility {{ assessment.mobility_score }}/100</p>
+                        <p class="mt-1 text-sm text-slate-600"><strong>Goals:</strong> {{ assessment.goals or 'Not documented' }}</p>
+                    </div>
+                {% else %}
+                    <p class="text-sm text-slate-500">No rehabilitation assessments recorded.</p>
+                {% endfor %}
             </div>
         </div>
     </div>

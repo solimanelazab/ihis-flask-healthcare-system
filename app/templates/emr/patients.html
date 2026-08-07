@@ -157,7 +157,7 @@
 
             <tbody id="patientsTableBody" class="divide-y divide-slate-100">
                 {% for patient in patients %}
-                    {% set patient_name = patient.user.full_name if patient.user else "Unlinked Patient" %}
+                    {% set patient_name = patient.full_name %}
                     {% set patient_id_number = patient.national_id if patient.national_id is defined and patient.national_id else "-" %}
 
                     <tr
@@ -246,6 +246,10 @@
                             >
                                 Open EMR
                             </a>
+                            <a
+                                href="{{ url_for('emr.edit_patient', patient_id=patient.id) }}"
+                                class="ml-2 inline-flex items-center justify-center rounded-2xl bg-slate-100 px-4 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-200 transition"
+                            >Edit</a>
                         </td>
                     </tr>
                 {% else %}

@@ -1,10 +1,15 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from flask_login import UserMixin
 from sqlalchemy import CheckConstraint, Index
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app import db
+
+
+def utcnow():
+    """Return naive UTC for compatibility with existing DateTime columns."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 role_permissions = db.Table(
@@ -25,11 +30,11 @@ role_permissions = db.Table(
 
 
 class TimestampMixin:
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     updated_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=utcnow,
+        onupdate=utcnow,
         nullable=False,
     )
     deleted_at = db.Column(db.DateTime)
@@ -144,13 +149,17 @@ class DentalImaging(db.Model):
     )
     image_path = db.Column(db.String(255), nullable=False)
     segmentation_results = db.Column(db.Text, nullable=True)
+    clinician_finding = db.Column(db.Text, nullable=True)
+    reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    reviewed_at = db.Column(db.DateTime)
     created_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
+        default=utcnow,
         nullable=False,
     )
 
     patient = db.relationship("Patient")
+    reviewed_by = db.relationship("User")
 
 
 class Doctor(db.Model, TimestampMixin):
@@ -307,6 +316,9 @@ class LabOrder(db.Model, TimestampMixin):
     priority = db.Column(db.String(40), default="routine")
     status = db.Column(db.String(40), default="ordered", index=True)
 
+    patient = db.relationship("Patient")
+    doctor = db.relationship("Doctor")
+
 
 class LabResult(db.Model, TimestampMixin):
     __tablename__ = "lab_results"
@@ -344,6 +356,9 @@ class RadiologyOrder(db.Model, TimestampMixin):
     modality = db.Column(db.String(80), nullable=False)
     body_part = db.Column(db.String(120))
     status = db.Column(db.String(40), default="requested", index=True)
+
+    patient = db.relationship("Patient")
+    doctor = db.relationship("Doctor")
 
 
 class RadiologyReport(db.Model, TimestampMixin):
@@ -391,6 +406,11 @@ class DentalRecord(db.Model, TimestampMixin):
     history = db.Column(db.Text)
     periodontal_summary = db.Column(db.Text)
 
+    patient = db.relationship("Patient")
+    findings = db.relationship(
+        "DentalChart", back_populates="dental_record", cascade="all, delete-orphan"
+    )
+
 
 class DentalChart(db.Model, TimestampMixin):
     __tablename__ = "dental_charts"
@@ -404,6 +424,8 @@ class DentalChart(db.Model, TimestampMixin):
     tooth_code = db.Column(db.String(20), nullable=False, index=True)
     condition = db.Column(db.String(120), nullable=False)
     notes = db.Column(db.Text)
+
+    dental_record = db.relationship("DentalRecord", back_populates="findings")
 
 
 class TherapyAssessment(db.Model, TimestampMixin):
@@ -421,6 +443,9 @@ class TherapyAssessment(db.Model, TimestampMixin):
     mobility_score = db.Column(db.Integer)
     strength_summary = db.Column(db.Text)
     goals = db.Column(db.Text)
+
+    patient = db.relationship("Patient")
+    therapist = db.relationship("User")
 
 
 class ExerciseLibrary(db.Model, TimestampMixin):
@@ -474,7 +499,7 @@ class OrthopedicCase(db.Model, TimestampMixin):
     )
     encounter_date = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
+        default=utcnow,
         nullable=False,
         index=True,
     )
@@ -692,15 +717,5 @@ def seed_reference_data():
                     department=orthopedic_department,
                 )
             )
-
-    if not User.query.filter_by(email="admin@ihis.local").first():
-        role = Role.query.filter_by(name="super_admin").first()
-        user = User(
-            email="admin@ihis.local",
-            full_name="iHIS Super Admin",
-            role=role,
-        )
-        user.set_password("ChangeMe123!")
-        db.session.add(user)
 
     db.session.commit()

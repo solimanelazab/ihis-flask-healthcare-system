@@ -47,13 +47,13 @@
 
     <!-- Optional professional font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link 
-        rel="preconnect" 
-        href="https://fonts.gstatic.com" 
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
         crossorigin
     >
-    <link 
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" 
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
         rel="stylesheet"
     >
 
@@ -394,7 +394,7 @@
                                     </button>
 
                                     <p class="text-xs text-slate-400">
-                                        The generated documentation is saved into the EMR after analysis.
+                                        Preview first. Nothing is saved until a clinician reviews and approves it.
                                     </p>
                                 </div>
 
@@ -438,22 +438,22 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="rounded-2xl bg-slate-50 p-4">
                                     <p class="text-xs font-black uppercase tracking-wide text-slate-500">Subjective</p>
-                                    <p id="aiSubjective" class="mt-2 text-sm text-slate-800"></p>
+                                    <textarea id="aiSubjective" rows="4" class="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800"></textarea>
                                 </div>
 
                                 <div class="rounded-2xl bg-slate-50 p-4">
                                     <p class="text-xs font-black uppercase tracking-wide text-slate-500">Objective</p>
-                                    <p id="aiObjective" class="mt-2 text-sm text-slate-800"></p>
+                                    <textarea id="aiObjective" rows="4" class="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800"></textarea>
                                 </div>
 
                                 <div class="rounded-2xl bg-slate-50 p-4">
                                     <p class="text-xs font-black uppercase tracking-wide text-slate-500">Assessment</p>
-                                    <p id="aiAssessment" class="mt-2 text-sm text-slate-800"></p>
+                                    <textarea id="aiAssessment" rows="4" class="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800"></textarea>
                                 </div>
 
                                 <div class="rounded-2xl bg-slate-50 p-4">
                                     <p class="text-xs font-black uppercase tracking-wide text-slate-500">Plan</p>
-                                    <p id="aiPlan" class="mt-2 text-sm text-slate-800"></p>
+                                    <textarea id="aiPlan" rows="4" class="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800"></textarea>
                                 </div>
                             </div>
 
@@ -463,6 +463,9 @@
                                 </p>
                                 <ul id="aiIcdList" class="space-y-2 text-sm"></ul>
                             </div>
+                            <button type="button" id="aiApproveButton" data-patient-id="{{ patient.id }}" class="mt-5 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white hover:bg-emerald-700">
+                                Approve Reviewed Note and Save to EMR
+                            </button>
                         </div>
                     </div>
                 </section>
@@ -756,11 +759,13 @@
             `;
         }
 
+        let reviewedIcdCodes = [];
+
         function setTextContent(id, value) {
             const element = document.getElementById(id);
 
             if (element) {
-                element.textContent = value || "-";
+                element.value = value || "";
             }
         }
 
@@ -772,6 +777,7 @@
             }
 
             list.innerHTML = "";
+            reviewedIcdCodes = codes || [];
 
             if (!codes || codes.length === 0) {
                 list.innerHTML = "<li class='text-slate-600'>No ICD-10 suggestions returned.</li>";
@@ -781,7 +787,8 @@
             codes.forEach(function (item) {
                 const li = document.createElement("li");
                 li.className = "rounded-2xl bg-slate-50 px-4 py-3 text-slate-700";
-                li.textContent = `${item.code} - ${item.description} (${item.confidence})`;
+                li.innerHTML = `<label class="flex gap-3"><input type="checkbox" class="ai-icd-code mt-1" data-index="${reviewedIcdCodes.indexOf(item)}" checked><span></span></label>`;
+                li.querySelector("span").textContent = `${item.code} - ${item.description} (${item.confidence})`;
                 list.appendChild(li);
             });
         }
@@ -821,8 +828,7 @@
                         "X-CSRFToken": getCsrfToken()
                     },
                     body: JSON.stringify({
-                        raw_text: rawText,
-                        save_to_emr: true
+                        raw_text: rawText
                     })
                 });
 
@@ -842,11 +848,7 @@
                     resultBox.classList.remove("hidden");
                 }
 
-                showAiStatus("AI SOAP note saved successfully. Refreshing EMR...", "success");
-
-                setTimeout(function () {
-                    window.location.reload();
-                }, 1200);
+                showAiStatus("AI preview ready. Review and edit every field before saving.", "warning");
 
             } catch (error) {
                 showAiStatus(error.message, "danger");
@@ -861,12 +863,41 @@
             }
         }
 
+        async function approveClinicalNote() {
+            const button = document.getElementById("aiApproveButton");
+            const selectedCodes = Array.from(document.querySelectorAll(".ai-icd-code:checked"))
+                .map(input => reviewedIcdCodes[Number(input.dataset.index)])
+                .filter(Boolean);
+            const soap = {};
+            for (const [key, id] of Object.entries({subjective: "aiSubjective", objective: "aiObjective", assessment: "aiAssessment", plan: "aiPlan"})) {
+                soap[key] = document.getElementById(id).value.trim();
+            }
+            button.disabled = true;
+            try {
+                const response = await fetch(`/ai-layer/patients/${button.dataset.patientId}/approve-soap`, {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json", "X-CSRFToken": getCsrfToken()},
+                    body: JSON.stringify({soap: soap, icd10_codes: selectedCodes})
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.error || "Unable to save reviewed note.");
+                showAiStatus("Clinician-reviewed note saved successfully.", "success");
+                setTimeout(() => window.location.reload(), 800);
+            } catch (error) {
+                showAiStatus(error.message, "danger");
+            } finally {
+                button.disabled = false;
+            }
+        }
+
         document.addEventListener("DOMContentLoaded", function () {
             const button = document.getElementById("aiParseButton");
 
             if (button) {
                 button.addEventListener("click", parseClinicalNote);
             }
+            const approveButton = document.getElementById("aiApproveButton");
+            if (approveButton) approveButton.addEventListener("click", approveClinicalNote);
         });
     </script>
 </body>

@@ -2,10 +2,20 @@ import json
 import os
 import shutil
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, render_template, request, url_for
-from flask_login import login_required
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    jsonify,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
+from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
 from app import db
@@ -15,13 +25,17 @@ from app.ai.dental_segmentation import (
     dental_model_status,
     run_real_tooth_segmentation,
 )
-from app.models import DentalImaging, Patient
+from app.models import AuditLog, DentalChart, DentalImaging, DentalRecord, Patient
+from app.services.security import role_required
 
 
 dental_bp = Blueprint("dental", __name__, url_prefix="/dental")
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
 DEFAULT_MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+FDI_TOOTH_CODES = {
+    f"{quadrant}{tooth}" for quadrant in range(1, 5) for tooth in range(1, 9)
+}
 
 
 def allowed_file(filename):
@@ -41,18 +55,47 @@ def _maximum_upload_bytes():
         return DEFAULT_MAX_UPLOAD_BYTES
 
 
-def _result_urls(request_id, filenames):
+def _result_urls(imaging_id, filenames):
     return {
         name: url_for(
-            "static",
-            filename=f"dental_ai/{request_id}/{filename}",
+            "dental.imaging_file",
+            imaging_id=imaging_id,
+            variant=name,
         )
         for name, filename in filenames.items()
     }
 
 
+@dental_bp.get("/imaging/<int:imaging_id>/file/<variant>")
+@login_required
+@role_required("doctor", "radiology", "admin", "super_admin")
+def imaging_file(imaging_id, variant):
+    imaging = db.get_or_404(DentalImaging, imaging_id)
+    try:
+        stored = json.loads(imaging.segmentation_results or "{}")
+        filename = stored.get("result_files", {}).get(variant)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        filename = None
+    if not filename or Path(filename).name != filename:
+        abort(404)
+
+    request_directory = Path(imaging.image_path).parent
+    if request_directory.is_absolute() or ".." in request_directory.parts:
+        abort(404)
+    storage_root = Path(current_app.config["DENTAL_UPLOAD_FOLDER"])
+    response = send_from_directory(
+        storage_root / request_directory,
+        filename,
+        conditional=True,
+    )
+    response.headers["Cache-Control"] = "private, max-age=300"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @dental_bp.route("/")
 @login_required
+@role_required("doctor", "radiology", "admin", "super_admin")
 def index():
     """Dedicated Dental AI segmentation workspace."""
 
@@ -60,18 +103,87 @@ def index():
     imaging_records = (
         DentalImaging.query.order_by(DentalImaging.created_at.desc()).limit(10).all()
     )
+    dental_records = DentalRecord.query.filter_by(deleted_at=None).order_by(
+        DentalRecord.created_at.desc()
+    ).limit(20).all()
 
     return render_template(
         "dental.html",
         patients=patients,
         imaging_records=imaging_records,
+        dental_records=dental_records,
         model_status=dental_model_status(),
         maximum_upload_mb=round(_maximum_upload_bytes() / (1024 * 1024)),
     )
 
 
+@dental_bp.post("/records")
+@login_required
+@role_required("doctor", "admin", "super_admin")
+def create_record():
+    patient = db.session.get(Patient, request.form.get("patient_id"))
+    if not patient or patient.deleted_at is not None:
+        return jsonify({"success": False, "message": "Valid patient required."}), 400
+    record = DentalRecord(
+        patient_id=patient.id,
+        numbering_system="FDI",
+        history=(request.form.get("history") or "").strip() or None,
+        periodontal_summary=(request.form.get("periodontal_summary") or "").strip() or None,
+    )
+    db.session.add(record)
+    db.session.commit()
+    return jsonify({"success": True, "record_id": record.id}), 201
+
+
+@dental_bp.post("/records/<int:record_id>/findings")
+@login_required
+@role_required("doctor", "admin", "super_admin")
+def add_finding(record_id):
+    record = DentalRecord.query.filter_by(id=record_id, deleted_at=None).first_or_404()
+    tooth_code = (request.form.get("tooth_code") or "").strip()
+    condition = (request.form.get("condition") or "").strip()
+    if tooth_code not in FDI_TOOTH_CODES or not condition:
+        return jsonify(
+            {"success": False, "message": "Valid FDI tooth and condition required."}
+        ), 400
+    finding = DentalChart(
+        dental_record_id=record.id,
+        tooth_code=tooth_code,
+        condition=condition[:120],
+        notes=(request.form.get("notes") or "").strip() or None,
+    )
+    db.session.add(finding)
+    db.session.commit()
+    return jsonify({"success": True, "finding_id": finding.id}), 201
+
+
+@dental_bp.post("/imaging/<int:imaging_id>/review")
+@login_required
+@role_required("doctor")
+def review_imaging(imaging_id):
+    imaging = db.get_or_404(DentalImaging, imaging_id)
+    finding = (request.form.get("clinician_finding") or "").strip()
+    if not finding:
+        return jsonify({"success": False, "message": "Clinician finding required."}), 400
+    imaging.clinician_finding = finding
+    imaging.reviewed_by_id = current_user.id
+    imaging.reviewed_at = datetime.now(UTC).replace(tzinfo=None)
+    db.session.add(
+        AuditLog(
+            actor_id=current_user.id,
+            action="dental_ai_reviewed",
+            entity_type="DentalImaging",
+            entity_id=imaging.id,
+            ip_address=request.remote_addr,
+        )
+    )
+    db.session.commit()
+    return jsonify({"success": True, "reviewed": True}), 200
+
+
 @dental_bp.get("/model-status")
 @login_required
+@role_required("doctor", "radiology", "admin", "super_admin")
 def model_status():
     """Lightweight status check that does not load TensorFlow or ONNX Runtime."""
 
@@ -80,6 +192,7 @@ def model_status():
 
 @dental_bp.route("/upload", methods=["POST"])
 @login_required
+@role_required("doctor", "radiology", "admin", "super_admin")
 def upload_xray():
     """Upload one radiograph and run the real U-Net segmentation pipeline."""
 
@@ -143,8 +256,8 @@ def upload_xray():
     temporary_directory.mkdir(parents=True, exist_ok=True)
     source_path = temporary_directory / f"{request_id}{extension}"
 
-    static_directory = Path(current_app.static_folder)
-    result_directory = static_directory / "dental_ai" / request_id
+    storage_root = Path(current_app.config["DENTAL_UPLOAD_FOLDER"])
+    result_directory = storage_root / request_id
 
     try:
         uploaded_file.save(source_path)
@@ -158,17 +271,12 @@ def upload_xray():
             image_path=source_path,
             output_directory=result_directory,
         )
-        result_urls = _result_urls(
-            request_id,
-            segmentation["result_files"],
-        )
-
-        relative_original_path = (
-            f"dental_ai/{request_id}/{segmentation['result_files']['original']}"
+        relative_original_path = str(
+            Path(request_id) / segmentation["result_files"]["original"]
         )
         stored_result = dict(segmentation)
         stored_result["result_paths"] = {
-            name: f"dental_ai/{request_id}/{filename}"
+            name: str(Path(request_id) / filename)
             for name, filename in segmentation["result_files"].items()
         }
 
@@ -178,6 +286,11 @@ def upload_xray():
             segmentation_results=json.dumps(stored_result),
         )
         db.session.add(imaging_record)
+        db.session.flush()
+        result_urls = _result_urls(
+            imaging_record.id,
+            segmentation["result_files"],
+        )
         db.session.commit()
 
         response_result = dict(segmentation)
