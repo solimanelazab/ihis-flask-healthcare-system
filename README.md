@@ -44,6 +44,11 @@ flask --app app:create_app run
 
 `create-admin` prompts for a unique email, name, and password of at least 12 characters. No default password is embedded or automatically deployed.
 
+To recover an administrator on an existing deployment, run
+`flask --app app:create_app provision-admin`. It securely prompts for the
+account details, creates the account when missing, or resets and reactivates
+the matching administrator account.
+
 ## Environment variables
 
 Copy `.env.example` and configure at minimum `SECRET_KEY`. Production also requires `APP_ENV=production` and a PostgreSQL `DATABASE_URL`. `OPENAI_API_KEY` is required only for clinical-note parsing. Model paths and thresholds are configurable; confidence thresholds must never be changed merely to make results look better.
@@ -83,6 +88,8 @@ The suite covers startup/seeding, authentication, role denial, patient lifecycle
 ```bash
 flask --app app:create_app create-admin
 ```
+
+Use `provision-admin` instead when the administrator may already exist.
 
 Configure a persistent disk mounted for `instance/uploads`, or replace local medical-file storage with private object storage before production use. A free/ephemeral filesystem is suitable only for synthetic demonstrations. Use `/health` for liveness and `/ready` for database readiness.
 

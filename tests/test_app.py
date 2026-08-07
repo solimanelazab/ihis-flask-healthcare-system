@@ -120,6 +120,48 @@ def test_login_page_loads():
     assert b"Intelligent Health Information System" in response.data
 
 
+def test_provision_admin_creates_and_recovers_account():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+
+    runner = app.test_cli_runner()
+    created = runner.invoke(
+        args=[
+            "provision-admin",
+            "--email",
+            "owner@example.test",
+            "--full-name",
+            "Test Owner",
+            "--password",
+            "SyntheticPassword123!",
+        ]
+    )
+    assert created.exit_code == 0
+    assert "created successfully" in created.output
+
+    recovered = runner.invoke(
+        args=[
+            "provision-admin",
+            "--email",
+            "owner@example.test",
+            "--full-name",
+            "Recovered Owner",
+            "--password",
+            "DifferentSyntheticPassword456!",
+        ]
+    )
+    assert recovered.exit_code == 0
+    assert "recovered successfully" in recovered.output
+
+    with app.app_context():
+        user = User.query.filter_by(email="owner@example.test").one()
+        assert user.full_name == "Recovered Owner"
+        assert user.role.name == "super_admin"
+        assert user.is_active
+        assert user.check_password("DifferentSyntheticPassword456!")
+
+
 def _clinical_client():
     app = create_app(TestConfig)
     with app.app_context():
