@@ -1,6 +1,9 @@
 import json
 
+from sqlalchemy import inspect, text
+
 from app import create_app, db
+from app.deployment import prepare_render_database
 from app.models import (
     Appointment,
     DentalImaging,
@@ -36,6 +39,60 @@ def test_app_creates_and_seeds_reference_data():
         seed_reference_data()
         assert Role.query.filter_by(name="doctor").first() is not None
         assert User.query.count() == 0
+
+
+def test_render_startup_migrates_legacy_database_without_data_loss(tmp_path):
+    database_path = tmp_path / "legacy.sqlite3"
+
+    class LegacyConfig(TestConfig):
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{database_path}"
+
+    app = create_app(LegacyConfig)
+    with app.app_context():
+        db.create_all()
+        db.session.execute(text("DROP TABLE dental_imaging"))
+        db.session.execute(
+            text(
+                """
+                CREATE TABLE dental_imaging (
+                    id INTEGER PRIMARY KEY,
+                    patient_id INTEGER,
+                    image_path VARCHAR(255) NOT NULL,
+                    segmentation_results TEXT,
+                    created_at DATETIME NOT NULL,
+                    FOREIGN KEY(patient_id) REFERENCES patients (id)
+                )
+                """
+            )
+        )
+        db.session.execute(
+            text(
+                """
+                INSERT INTO dental_imaging
+                    (id, image_path, segmentation_results, created_at)
+                VALUES
+                    (41, 'legacy/original.png', '{}', '2026-08-07 00:00:00')
+                """
+            )
+        )
+        db.session.commit()
+
+    prepare_render_database(app, force=True)
+
+    with app.app_context():
+        columns = {
+            column["name"]
+            for column in inspect(db.engine).get_columns("dental_imaging")
+        }
+        assert {"clinician_finding", "reviewed_by_id", "reviewed_at"} <= columns
+        preserved = db.session.execute(
+            text("SELECT image_path FROM dental_imaging WHERE id = 41")
+        ).scalar_one()
+        assert preserved == "legacy/original.png"
+        revision = db.session.execute(
+            text("SELECT version_num FROM alembic_version")
+        ).scalar_one()
+        assert revision == "fd2352e81481"
 
 
 def test_login_page_loads():

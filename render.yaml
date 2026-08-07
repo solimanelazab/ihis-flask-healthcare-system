@@ -22,6 +22,8 @@ services:
         sync: false
       - key: RATELIMIT_STORAGE_URI
         value: memory://
+      - key: AUTO_MIGRATE_ON_STARTUP
+        value: "true"
 
 databases:
   - name: ihis-postgres
